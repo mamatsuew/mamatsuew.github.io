@@ -87,7 +87,7 @@ button.go{background:var(--mint);color:#102d28}
 <script>
 {
 const $=(s,r=document)=>r.querySelector(s),app=$('#app'),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const NM={W:'Слова',X:'Диктант',N:'Примеры',R:'Правило',C:'Класс',D:'Диалог',H:'Дом',V:'Глаголы',P:'Перевод',E:'Письмо',M:'Ошибки',S:'Разговор',T:'Тест'};
+const NM={B:'План',Y:'Похожая фраза',L:'Диалог',A:'Основы',W:'Слова',X:'Диктант',N:'Примеры',R:'Правило',C:'Класс',D:'Диалог',H:'Дом',V:'Глаголы',P:'Перевод',E:'Письмо',M:'Ошибки',S:'Разговор',T:'Тест'};
 const SEC=['Знакомство','Мой мир','Прошлое','Вокруг меня','Опыт и сравнения','До полного A2'];
 const SND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></svg>';
 let LS=[],WS={},VB=[],VE=[],EX={},RU={},AI=null,DI=null,TT=null,DK=null,inst='',step='W',run=null,db=null,sync='local',ready=false;
@@ -108,7 +108,7 @@ const plain=x=>x.replace(/[\[\]]/g,'');
 try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');for(const k in s)P[k]=merge(blank(),s[k])}catch(e){}
 const local=()=>{try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}};
 const dirty=new Set();let busy=false;
-function save(id){local();dirty.add(id);flush()}
+function save(id){if(tracks[id]&&get(id).d.J&&get(id).t>=80&&!pending(id).length)get(id).d.K=1;local();if(tracks[id])refreshMeter(id);dirty.add(id);flush()}
 async function flush(){if(!db||!ready||busy||!dirty.size)return;busy=true;const id=[...dirty][0];dirty.delete(id);
  try{await db.doc('progress/l'+id.replace('.','-')).set({...JSON.parse(JSON.stringify(get(id))),lesson:id});sync='cloud'}catch(e){sync='error';dirty.add(id);busy=false;setTimeout(flush,15000);note();return}
  busy=false;note();flush()}
@@ -126,9 +126,10 @@ function good(it,v){if(!base(v))return false;const strict=/кратк/i.test(it.
  return as.some(a=>x===f(a)||(it.q.includes('___')&&x===f(it.q.replace(/\([^)]*\)/g,'').replace('___',a))))}
 const bare=s=>base(s).replace(/^(to|a|an|the) /,'');
 function wforms(en){const n=en.replace(/\([^)]*\)/g,' '),o=[en,n,en.replace(/[()]/g,' ')];n.split('/').forEach(x=>o.push(x));if(!/[.?!]/.test(n))n.split(',').forEach(x=>o.push(x));return o.map(bare).filter(Boolean)}
-const goodW=(it,v)=>{const x=bare(v);return!!x&&(it.forms.includes(x)||it.forms.some(f=>full(f)===full(x)))};
+const goodW=(it,v)=>{const x=bare(v);return!!x&&([base(it.a),base(spw(it.a))].includes(base(v))||variants(it,v)||it.forms.includes(x)||it.forms.some(f=>full(f)===full(x)))};
 const byRu={};
 function item(key){const[id,t,i]=key.split(':'),l=LS.find(x=>x.id===id);if(!l)return null;
+ if(t==='X'){const w=WS[id]?.[i];return w?{key,id,dictation:true,q:w[1],a:spw(w[0]),why:''}:null}
  if(t==='W'){const w=(WS[id]||[])[i];if(!w)return null;return{key,id,word:true,q:w[1],a:w[0],why:'',forms:byRu[base(w[1])]}}
  if(t==='N'){const w=(WS[id]||[])[i],x=(EX[id]||[])[i];if(!w||!x)return null;const a=/\[(.+?)\]/.exec(x)[1];return{key,id,sent:plain(x),ru:RU[id][i],q:x.replace(/\[.+?\]/,'___')+' ('+w[1]+')',a,why:'',w:item(id+':W:'+i)}}
  if(t==='V'){const v=VB[i];return v?{key,id,verb:true,q:v[3],a:v.slice(0,3).join(' - '),why:'',v}:null}
@@ -137,7 +138,7 @@ const nice=(s,q)=>s[0].toUpperCase()+s.slice(1).replace(/\bcan not\b/g,'cannot')
 const vf=s=>base(s.replace(/[\/,]/g,' '));
 const goodV=(it,v)=>{const x=vf(v).replace(/\bgotten\b/,'got');return it.v[0]==='be'?['be was were been','be was been','be were been'].includes(x):x===vf(it.v.slice(0,3).join(' '))};
 const VH=['3.4','3.5','3.6','3.7','3.8','4.1'],vkey=i=>VH[i/10|0]+':V:'+i,vknown=i=>!!get(VH[i/10|0]).d['v'+i];
-const check=(it,v)=>it.sent?good(it,v)||bare(v)===bare(it.a)||goodW(it.w,v):it.verb?goodV(it,v):it.word?goodW(it,v):good(it,v),show=a=>a.split('/').length>1&&!/\d\/|\s\/\s/.test(a)?a.split('/')[0]:a;
+const check=(it,v)=>it.dictation?base(v)===base(it.a):it.sent?(good(it,v)||(!tracks[it.id]&&(bare(v)===bare(it.a)||goodW(it.w,v)))):it.verb?goodV(it,v):it.word?goodW(it,v):good(it,v),show=a=>a.split('/').length>1&&!/\d\/|\s\/\s/.test(a)?a.split('/')[0]:a;
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 // ---------- speech
 const tts='speechSynthesis'in window&&'SpeechSynthesisUtterance'in window;let vs=[];
@@ -166,7 +167,7 @@ async function play(parts,rate,me){const c=parts.map(([t,k])=>VX&&(VX[(k||'f')+'
   try{au.src=u;au.preservesPitch=true;au.defaultPlaybackRate=au.playbackRate=rate<.75?.75:1;const end=new Promise(ok=>{au.onended=au.onerror=au.onpause=ok});await au.play();await end}catch(e){if(me===going&&e&&e.name==='NotSupportedError'){URL.revokeObjectURL(u);return false}URL.revokeObjectURL(u);return true}
   URL.revokeObjectURL(u);if(i<c.length-1)await new Promise(ok=>setTimeout(ok,220))}return true}
 // ---------- home
-const passed=id=>get(id).t>=80,cur=()=>(LS.find(l=>!passed(l.id))||LS[LS.length-1]).id;
+const passed=id=>get(id).t>=80&&(!get(id).d.J||!!get(id).d.K||!pending(id).length),cur=()=>(LS.find(l=>!passed(l.id))||LS[LS.length-1]).id;
 const open_=()=>{const o=[];for(const l of LS)for(const k in get(l.id).m)if(!get(l.id).m[k].ok)o.push(k);return o};
 const col=id=>`var(--l${id[0]})`,hid=id=>'l-'+id.replace('.','-');
 const voicePanel=()=>TT?`<section class="pan stack" style="margin-top:28px"><h2>Голоса</h2><p class="mut">Нажимай и слушай. В первом ряду выбери мужской голос, во втором женский: ими будут говорить персонажи диалогов.</p>${[['m','Мужской голос'],['f','Женский голос']].map(([k,n])=>`<h3>${n}</h3><div class="vo">${VO.map((_,i)=>`<button data-k="${k}" data-v="${i}" aria-pressed="${VC[k]===i}">Голос ${i+1}</button>`).join('')}</div>`).join('')}<h3>Слова и фразы читает</h3><div class="vo two"><button data-k="w" data-v="m" aria-pressed="${VC.w==='m'}">Мужской</button><button data-k="w" data-v="f" aria-pressed="${VC.w==='f'}">Женский</button></div></section>`:'';
@@ -208,9 +209,9 @@ function combineProgress(data){
   valid([p.w,p.d,p.r,p.m].every(obj))
   const index=k=>/^(0|[1-9]\d*)$/.test(k)&&+k<words(id).length
   for(const [k,v] of Object.entries(p.w))valid(index(k)&&v===1)
-  for(const [k,v] of Object.entries(p.d))valid(/^(?:[A-Z]|[xnv]\d+)$/.test(k)&&v===1)
+  for(const [k,v] of Object.entries(p.d))valid(/^(?:[A-Z]|[xnvACHP]\d+)$/.test(k)&&v===1)
   for(const [k,v] of Object.entries(p.r))valid(index(k)&&Array.isArray(v)&&v.length===3&&v.every(num)&&v[0]<=5&&v[1]<1000000)
-  for(const [k,m] of Object.entries(p.m))valid(k.startsWith(id+':')&&/^[\d.]+:[WNVCHPTL]:\d+$/.test(k)&&item(k)&&obj(m)&&num(m.at)&&typeof m.my==='string'&&typeof m.ok==='boolean')
+  for(const [k,m] of Object.entries(p.m))valid(k.startsWith(id+':')&&/^[\d.]+:[WNVCHPTLAXY]:\d+$/.test(k)&&item(k)&&obj(m)&&num(m.at)&&typeof m.my==='string'&&typeof m.ok==='boolean'&&(m.hits==null||num(m.hits)&&m.hits<=2)&&(m.count==null||num(m.count)))
   valid(p.e===null||obj(p.e)&&num(p.e.at)&&typeof p.e.t==='string'&&typeof p.e.f==='string')
   result[id]=merge(P[id]||blank(),p)
  }
@@ -242,12 +243,248 @@ function bindTransfer(){
  }
 }
 
+// Short, ordered practice. Keep the original question IDs so existing answers still count.
+const tracks={
+ '1.1':{
+  groups:[[30,31,32,27,28],[35,36,37,38],[39,40,41,29],[34,33],[0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23],[24,25,26]],
+  topics:['Первый разговор','Я, он, она, оно','Ты, мы, они','Приветствие и самочувствие','Числа от 0 до 4','Числа от 5 до 9','Числа от 10 до 14','Числа от 15 до 19','Начало недели','Конец недели'],
+  tips:['В русском «Я дома» глагол не нужен. По-английски после I добавь am. Например, I am ready.','He, she и it сочетаются с is. Если говоришь о двоих, выбирай are.','Для you, we и they нужна форма are. Сокращение are пишется как ’re.','Перед названием профессии в единственном числе обычно нужен a или an. Выбирай по первому звуку следующего слова.'],
+  drills:[
+   ['I ___ fine.','am','С I употребляем am. Вместе получается I’m.'],['Я дома.','I am at home/I am home','После I нужна форма am. Можно сказать и I’m home.'],
+   ['Amina ___ my friend.','is','Амина — один человек. Вместо имени можно сказать she.'],['Adam and Ali ___ at work.','are','Два человека — это they. С ними ставим are.'],
+   ['You ___ my friend.','are','Даже когда you значит «ты», используем are.'],['Краткая форма: we are = ___',"we're","В we’re апостроф заменяет букву a."],
+   ['He is ___ teacher.','a','В начале teacher слышим согласный звук.'],['She is ___ engineer.','an','Engineer начинается с гласного звука. Поэтому an engineer.']],
+  notes:['Для представления подойдёт My name is… или I’m…','Student — один человек. Нужен артикль a перед согласным звуком.','Здесь семья — одно целое. В этом примере используем is.','После we нужна форма are. В выражении at school артикля нет.','С they употребляем are. Город называем после from.','В вопросе ставь are перед you. В ответе после I нужна форма am.']
+ },
+ '1.2':{
+  groups:[[19,20,21,25],[0,1,2,3],[4,5,6],[7,8,9],[22,23,24],[10,11,12],[13,14,15,16],[17,18]],
+  topics:['Знакомство','Страны и национальности','Где ты живёшь?','Другие страны','Ещё три страны','Десятки от 30 до 50','Десятки от 60 до 90','Сотня и тысяча'],
+  tips:['Вспомни первый урок. После I ставим am, после he и she ставим is.','Для отрицания добавь not после глагола. Например, I am not tired.','В вопросе глагол выходит перед человеком. Например, They are ready. → Are they ready?','После Yes глагол оставляем полным. После No можно сократить is not или are not.'],
+  drills:[
+   ['I ___ from Grozny.','am','После I ставим am.'],['My sister ___ at home.','is','My sister можно заменить на she.'],
+   ['She is ___ at school. (отрицание)','not','Not стоит после is.'],['Краткая форма: they are not = they ___',"aren't","В aren’t апостроф заменяет o в not."],
+   ['___ Ali from Russia?','is','Ali — один человек. В вопросе is стоит перед именем.'],['Вы дома?','Are you at home/Are you home','Вынеси are перед you.'],
+   ['Are you a student? Yes, I ___.','am','После Yes говори I am полностью.'],['Is she tired? No, she ___.',"isn't/is not","She сочетается с is. Для отрицания добавь not."]],
+  notes:['Начни вопрос с Are you. Перед страной поставь from.','После I ставим am, затем not и from.','Italian означает «итальянец» и «итальянский». Здесь перед ним нет артикля.','После they поставь are not или aren’t. Во множественном числе students артикль a не нужен.','Сначала What, затем is и your native language.','Начни с Is she. В полном коротком ответе оставь she is.']
+ },
+ '1.3':{
+  groups:[[4,5,6,2],[3,7,8,9,10],[11,12,13,14,15],[0,1,16],[17,18,19]],
+  topics:['Имя и фамилия','Анкета','Как продиктовать адрес','Запись на курс','Учёба'],
+  tips:['Сначала вспомни порядок слов в вопросе. Is или are ставим перед человеком.','Если вещь моя, перед ней ставим my. Если твоя — your. Артикль не нужен.','Смотри на владельца. Если вещь принадлежит мужчине, выбирай his, женщине — her.','We → our, they → their. Если можно подставить it is, пиши it’s. Для принадлежности используй its.'],
+  drills:[
+   ['___ you a student?','are','В вопросе are идёт перед you.'],['___ she from Canada?','is','Перед she поставь is.'],
+   ['I am a student. This is ___ book.','my','I → my. Книга принадлежит мне.'],['You are a student. Is this ___ book?','your','You → your. Спрашиваем про твою книгу.'],
+   ['This is Adam. ___ phone is new.','his','Владелец — Адам. He → his.'],['This is Zara. ___ brother is a doctor.','her','Нужна форма her, потому что речь о брате Зары.'],
+   ['Ali and I are here. This is ___ room.','our','Ali and I — это we. We → our.'],['The school is big. ___ doors are blue.','its','У школы есть двери. Its перед существительным пишем без апострофа.']],
+  notes:['Вопрос о том, как зовут человека, начинается с What is your…','Мой — my. После my address нужна форма is.','Имя принадлежит ей. Начни с Her name, затем is.','Брат принадлежит к его семье. His brother — один человек. Перед doctor нужен a.','Наша — our. School в единственном числе, поэтому is.','Их — their. Учитель один, поэтому is. Перед страной поставь from.']
+ }
+}
+function initTracks(){
+ for(const l of LS.filter(l=>tracks[l.id])){
+  const t=tracks[l.id]
+  l.A=t.drills
+  l.Y=parallels[l.id].map(([q,a,why],i)=>[q,a,why||t.notes[i]])
+  if(l.id==='1.1'){
+   l.P[2][1]+='/my family is home'
+   l.L[0][1]+='/his name is Adam'
+   l.L[1][1]+='/he is in room seven/he is in room 7'
+   WS[l.id][33]=["I'm not feeling well","я плохо себя чувствую"]
+   EX[l.id][33]="How are you? [I'm not feeling well] today."
+   RU[l.id][33]='Как дела? Сегодня я плохо себя чувствую.'
+   byRu[base(WS[l.id][33][1])]=wforms(WS[l.id][33][0])
+   l.H[4][1]+='/we are home'
+   l.C[7][0]='Какой день после Tuesday? ___'
+   l.R[3]='Когда говоришь о действии в Present Simple, перед обычным глаголом am, is и are не ставят. I work — я работаю. I am at work — я на работе.'
+  }
+  if(l.id==='1.2'){
+   l.C[4][1]+='/are not'
+   l.H[2][1]+='/is not'
+   l.L[0][1]+='/he is from Canada/Mark is from Canada'
+   l.P[2][1]+='/he is an Italian'
+   l.R.push('После from нужна страна. I’m from Italy. Если называешь национальность, говори I’m Italian.')
+  }
+  if(l.id==='1.3'){
+   l.H[4][1]+='/what is your last name/what is your family name'
+   l.L[0][1]+='/her surname is Aliyeva/her last name is Aliyeva'
+   l.R.push('В предложении Her brother is a doctor выбираем her, потому что говорим о её брате. Пол самого брата здесь не определяет выбор.')
+  }
+  l.P.forEach((v,i)=>v[2]=t.notes[i])
+  const p=get(l.id)
+  if(!p.d.Z){
+   for(const k of ['C','H','P'])if(p.d[k])l[k].forEach((_,i)=>{if(!p.m[l.id+':'+k+':'+i])p.d[k+i]=1})
+   p.d.Z=1
+  }
+  const blocks=t.blocks=[]
+  const add=(name,kind,indices,tip='')=>{
+   if(indices.length)blocks.push({name,kind,tip,keys:indices.map(i=>l.id+':'+kind+':'+i)})
+  }
+  const stage=kind=>blocks.push({name:NM[kind],kind,keys:[l.id+':'+kind]})
+  t.groups.forEach((ids,j)=>{
+   if(j<4)add(['Разогрев','Первое правило','Следующий шаг','Проверь себя'][j],'A',[2*j,2*j+1],t.tips[j])
+   add(t.topics[j],'W',ids)
+   if(j===0)stage('R')
+   if(j===1)add('Применяем правило','C',[0,1,2,3])
+   add('Слова в предложениях','N',ids.filter(i=>sents(l.id).includes(i)))
+   if(j===2)stage('D')
+   add('Пишем на слух','X',ids.filter(i=>dict(l.id).includes(i)))
+   if(j===3)add('Самостоятельная практика','H',[0,1,2,3])
+  })
+  add('Смешанная практика','C',[4,5,6,7])
+  add('Без подсказок','H',[4,5])
+  add('Перевод','P',[0,1,2]);add('Перевод','P',[3,4,5])
+  stage('E');stage('S')
+ }
+}
+const pending=id=>Object.keys(get(id).m).filter(k=>!get(id).m[k].ok&&item(k))
+function learned(key){
+ const [id,k,i]=key.split(':'),p=get(id)
+ if(p.m[key]&&!p.m[key].ok)return false
+ if(k==='W')return !!p.w[i]
+ if(k==='X'||k==='N')return !!p.d[k.toLowerCase()+i]
+ if(i===undefined)return !!p.d[k]
+ return !!(p.d[k+i])
+}
+function meter(id){
+ const blocks=tracks[id].blocks,keys=blocks.flatMap(b=>b.keys)
+ const done=keys.filter(learned).length
+ const left=pending(id)
+ const first=blocks.find(b=>!b.keys.every(learned))
+ const pc=passed(id)&&!left.length&&!first?100:Math.min(99,Math.round(done*99/keys.length))
+ return {pc,done,total:keys.length,first,left}
+}
+function refreshMeter(id){
+ const el=$('#meter')
+ if(!el||!tracks[id]||L?.id!==id)return
+ const {pc,done,total,left}=meter(id)
+ el.innerHTML='<b>Урок '+id+' · '+pc+'%</b><progress aria-label="Прогресс урока" max="100" value="'+pc+'"></progress><span>Практика '+done+' / '+total+' · Ошибок '+left.length+'</span>'
+}
+function journey(b){
+ const id=L.id,{first,left,done,total}=meter(id),blocks=tracks[id].blocks
+ const block=first,keys=block?.keys.filter(k=>!learned(k))||[]
+ const back=()=>{lesson(id,'B');scrollTo(0,0)}
+ const stage=block&&keys[0].split(':').length===2
+ const errors=left.length
+ const following=LS[LS.indexOf(L)+1]
+ const repair=errors&&(!block||keys.some(k=>left.includes(k))||errors>=3)
+ const lessonTitle=block?'Блок '+(blocks.indexOf(block)+1)+' из '+blocks.length+' · '+block.name:'Итоговый тест'
+ b.innerHTML=`<div class="stack">
+ ${passed(id)&&following&&!errors?`<section class="pan stack"><h2>${first?'Тест сдан':'Урок завершён'}</h2><p>Лучший результат · ${get(id).t}%</p><button class="go" id="forward">Урок ${following.id} →</button></section>`:''}
+ ${errors?`<section class="pan stack"><h2>Работа над ошибками · ${errors}</h2><p>Чтобы закрепить ответ, вспомни его дважды без подсказки. Если ошибёшься, начнём отсчёт заново.</p>
+ ${left.slice(0,5).map(k=>`<div class="row"><b>${NM[k.split(':')[1]]}</b> · ${get(id).m[k].hits||0} из 2</div>`).join('')}
+ <div class="row"><button id="repair" class="go">Исправить · ${Math.min(5,errors)}</button><button id="review">Посмотреть разбор</button></div></section>`:''}
+ <section class="pan stack"><p class="eyebrow">${lessonTitle}</p>
+ ${block?.tip?`<p>${esc(block.tip)}</p>`:''}
+ ${block?.kind==='W'?'<p>Сначала послушай и повтори. Затем слова скроются, и ты напишешь перевод по памяти.</p>'+keys.map(k=>{const it=item(k);return `<div class="row"><b lang="en">${esc(it.a)}</b> · ${esc(it.q)} ${canSay()?`<button class="snd" data-key="${k}" aria-label="Послушать ${esc(it.a)}">${SND}</button>`:''}</div>`}).join(''):''}
+ ${block?`<button id="practice" class="${repair?'':'go'}">${stage?'Открыть этап':block.kind==='X'?'Начать диктант · '+keys.length:'Начать · '+keys.length}</button>`:`<p>Для завершения урока набери не меньше 80% и закрепи ошибки.</p><button id="practice" class="go">${passed(id)?'Пройти тест ещё раз':'К тесту'}</button>`}
+ <p class="mut">Каждое задание учитывается один раз. До 99% даёт практика, последний процент — тест. Нерешённые ошибки остаются в плане.</p></section>
+ <details class="pan"><summary>План урока · ${done} из ${total} заданий</summary>${blocks.map((v,i)=>`<p class="wr">${i+1}. ${v.name} · ${v.keys.filter(learned).length}/${v.keys.length}</p>`).join('')}</details></div>`
+ b.querySelectorAll('[data-key]').forEach(btn=>btn.onclick=()=>say([[spw(item(btn.dataset.key).a),0]]))
+ if(passed(id)&&following&&!errors)$('#forward').onclick=()=>location.hash=hid(following.id)
+ if(errors){
+  $('#repair').onclick=()=>start(b,reviewKeys(left.slice(0,5)),{done:back,name:'К плану урока'})
+  $('#review').onclick=()=>lesson(id,'M')
+ }
+ $('#practice').onclick=()=>{
+  hush()
+  if(!block)return lesson(id,'T')
+  if(stage){lesson(id,block.kind,true);scrollTo(0,0);return}
+  if(block.kind==='X')return spell(b,id,keys.map(k=>+k.split(':')[2]),back)
+  start(b,block.kind==='W'?shuf(keys):keys,{done:back,name:'К плану урока'})
+ }
+}
+function recordError(it,v){
+ const m=get(it.id).m,old=m[it.key]
+ m[it.key]={my:v,at:Date.now(),ok:false,hits:0,count:(old?.count||0)+1}
+ save(it.id)
+}
+function recordRight(it){
+ const p=get(it.id),m=p.m[it.key],[id,k,i]=it.key.split(':')
+ if(m&&!m.ok){
+  const hits=(m.hits||0)+1
+  p.m[it.key]={...m,hits,ok:hits>=2,at:Date.now()}
+ }
+ if(k==='W'){p.w[i]=1;if(!p.r[i])plan(id,i,0)}
+ if(k==='N'||k==='X')p.d[k.toLowerCase()+i]=1
+ if('ACHP'.includes(k)){
+  p.d[k+i]=1
+  const l=LS.find(l=>l.id===id)
+  if(l[k].every((_,j)=>p.d[k+j]))p.d[k]=1
+ }
+ save(id)
+}
+function reviewKeys(keys){
+ const out=[]
+ for(const key of keys){
+  const [id,k,i]=key.split(':'),l=LS.find(l=>l.id===id)
+  if(k==='P'&&tracks[id]&&l.Y[i]){
+   const twin=id+':Y:'+i
+   if(!keys.includes(twin)&&!out.includes(twin))out.push(twin)
+  }
+  if(k==='L'){out.push(key);continue}
+  if(tracks[id]&&['C','H','P','T','A'].includes(k)){
+   const alt=l.A.map((a,j)=>[a,id+':A:'+j]).find(([a,k2])=>!keys.includes(k2)&&!out.includes(k2)&&base(a[1].split('/')[0])===base(item(key).a.split('/')[0]))
+   if(alt&&!pending(id).includes(alt[1]))out.push(alt[1])
+  }
+  out.push(key)
+ }
+ return out
+}
+function feedback(it){
+ const m=get(it.id).m[it.key]
+ if(!m)return ''
+ return m.ok?'Закреплено':'Верно один раз из двух. Ответь ещё раз в следующей тренировке.'
+}
+function extraHelp(it,v){
+ if(it.dictation)return 'Запомни написание. В следующей попытке снова послушай слово.'
+ if(it.word)return 'Сравни написание по буквам. Повтори слово вслух и напиши его по памяти.'
+ if(it.sent)return 'Проверь, какая форма подходит именно в этом предложении.'
+ if(it.key.includes(':L:'))return 'Вернись к диалогу и найди реплику с ответом.'
+ return hint(it,v)||it.why||'Сравни свой ответ с образцом. Проверь порядок слов и форму глагола.'
+}
+// Parallel examples for translation errors. They do not inflate the lesson percentage.
+const parallels={
+ '1.1':[
+ ['Привет! Меня зовут Адам.','Hi my name is Adam/Hello my name is Adam/Hi I am Adam/Hello I am Adam'],
+ ['Она инженер.','She is an engineer','Перед engineer нужен an, потому что первый звук гласный.'],
+ ['Мой брат дома.','My brother is at home/My brother is home','My brother — один человек. Нужна форма is.'],
+ ['Мы на работе.','We are at work','С we нужна форма are. Скажи at work без артикля.'],
+ ['Они из Канады.','They are from Canada'],
+ ['Как дела? Я в порядке.','How are you I am okay/How are you I am OK/How are you I am fine/How are you I am good']],
+ '1.2':[
+ ['Ты из Японии?','Are you from Japan'],
+ ['Нет, я не из Канады.','No I am not from Canada'],
+ ['Она француженка.','She is French/She is a Frenchwoman','После she поставь is. Национальность French пишем с заглавной буквы.'],
+ ['Мы не врачи.','We are not doctors','С we употребляем are not или aren’t. Перед doctors артикля нет.'],
+ ['Какой её родной язык?','What is her native language/What is her first language/What is her mother tongue','После What is поставь her, потому что спрашиваем о ней.'],
+ ['Он студент? Да.','Is he a student yes he is/Is he a student yes','Вопрос начинается с Is he. Краткий ответ — Yes, he is.']],
+ '1.3':[
+ ['Как его зовут?','What is his name','Если спрашиваешь о нём, выбери his.'],
+ ['Мой телефон новый.','My phone is new','Начни с my phone. Об одном предмете говорим is.'],
+ ['Его зовут Али.','His name is Ali','Речь о нём. Выбери his перед name.'],
+ ['Её сестра врач.','Her sister is a doctor','Сестра чья? Её — her. Перед doctor нужен a.'],
+ ['Наша школа новая.','Our school is new'],
+ ['Их учитель из России.','Their teacher is from Russia']]
+}
+function variants(it,v){
+ const key=it.key
+ const extra={
+ '1.1:W:29':['be at home','be at work','be at school','at home','at work','at school'],
+ '1.1:W:31':['I am fine','I am so-so','I am OK','I am okay'],
+ '1.1:W:34':['good morning','good afternoon','good evening'],
+ '1.2:W:23':['Turkey','Türkiye','Turkey Turkish'],
+ '1.3:W:12':['at'],
+ '1.3:W:16':['enrol'],
+ '1.3:W:10':['what is your email address']
+ }
+ return extra[key]?.some(x=>full(bare(x))===full(bare(v)))||false
+}
+
 function home(){run=null;const c=cur(),n=LS.filter(l=>passed(l.id)).length,kw=LS.reduce((s,l)=>s+Object.keys(get(l.id).w).length,0),er=open_().length,du=dueW().length,sr=allW().filter(([id,i])=>card(id,i)[0]>=5).length,ax=LS.reduce((s,l)=>s+dict(l.id).length,0),sx=LS.reduce((s,l)=>s+dict(l.id).filter(i=>get(l.id).d['x'+i]).length,0),tot=Object.values(WS).reduce((s,w)=>s+w.length,0);
  const active=LS.find(l=>l.id===c),st=stepsOf(active),next=st.find(x=>!isOk(active,x))||st[0];
  app.innerHTML=`<header class="mast"><h1>English <span>Elementary</span></h1><span>Тесты · ${n} / ${LS.length}</span></header>
- <section class="today"><div><div class="eyebrow">${n===LS.length?'Повторение':'Урок '+c} · ${NM[next]}</div>
+ <section class="today"><div><div class="eyebrow">${n===LS.length?'Повторение':'Урок '+c} · ${tracks[c]?meter(c).pc+"% · План":NM[next]}</div>
  <h2 lang="en">${esc(active.title)}</h2><p>${esc(active.topic)}</p>
- <div class="row"><button id="go" class="go">${n===LS.length?'Повторить урок':st.some(x=>isOk(active,x))?'Продолжить':'Начать урок'} →</button><button id="rep">${du?'Повторить сегодня · '+du:'Повторение'}</button></div></div>
+ <div class="row"><button id="go" class="go">${n===LS.length?'Повторить урок':(tracks[c]?meter(c).done||pending(c).length:st.some(x=>isOk(active,x)))?'Продолжить':'Начать урок'} →</button><button id="rep">${du?'Повторить сегодня · '+du:'Повторение'}</button></div></div>
  <div class="summary"><b>Слов в работе и выучено · ${kw} из ${tot}</b>
  <progress aria-label="Слов в работе и выучено" value="${kw}" max="${tot}"></progress>
  <span>Изучаю · ${kw-sr}　Знаю твёрдо · ${sr}</span><span>Диктант без ошибок · ${sx} из ${ax}</span>
@@ -257,24 +494,24 @@ function home(){run=null;const c=cur(),n=LS.filter(l=>passed(l.id)).length,kw=LS
  <p>Файл содержит ответы и черновики. Храни его у себя. На другом устройстве загрузи файл, чтобы объединить результаты. Для текстов и повторений сохранится более свежая запись.</p>
  <div class="row"><button id="export">Скачать прогресс</button><button id="import">Загрузить файл</button><input type="file" id="restore" accept=".json" hidden></div><p role="status" id="status"></p></details>
 
- <div class="map">${SEC.map((s,i)=>`<section class="line" style="--c:var(--l${i+1})"><h2>${i+1}. ${s} <small>${LS.filter(l=>l.id[0]==i+1&&passed(l.id)).length} / ${LS.filter(l=>l.id[0]==i+1).length}</small></h2><ol>${LS.filter(l=>l.id[0]==i+1).map(l=>`<li><a ${l.id===c&&!passed(c)?'aria-current="step"':''} href="#${hid(l.id)}"><span class="dot ${passed(l.id)?'done':l.id===c?'now':''}">${passed(l.id)?"✓":l.id.slice(2)}</span><span><b>${esc(l.title)}</b><small>${esc(l.topic)}</small></span></a></li>`).join('')}</ol></section>`).join('')}</div>${voicePanel()}`;
+ <div class="map">${SEC.map((s,i)=>`<section class="line" style="--c:var(--l${i+1})"><h2>${i+1}. ${s} <small>${LS.filter(l=>l.id[0]==i+1&&passed(l.id)).length} / ${LS.filter(l=>l.id[0]==i+1).length}</small></h2><ol>${LS.filter(l=>l.id[0]==i+1).map(l=>`<li><a ${l.id===c&&!passed(c)?'aria-current="step"':''} href="#${hid(l.id)}"><span class="dot ${passed(l.id)?'done':l.id===c?'now':''}">${passed(l.id)?"✓":l.id.slice(2)}</span><span><b>${esc(l.title)}${tracks[l.id]?" · "+meter(l.id).pc+"%":""}</b><small>${esc(l.topic)}</small></span></a></li>`).join('')}</ol></section>`).join('')}</div>${voicePanel()}`;
  bindTransfer();$('#mistakes').onclick=()=>location.hash='mistakes'; voiceBind();$('#vb').onclick=()=>location.hash='verbs';$('#gt').onclick=()=>{const l=LS.find(x=>x.id===cur());gpt(`Ты мой преподаватель английского, уровень Elementary. Проведи урок ${l.id} «${l.title}», тема: ${l.topic}. Слова: ${words(l.id).map(w=>w[0]).join(', ')||'повторение'}. Порядок: слова, правило простым языком, упражнения, диалог по ролям, разговор. Давай по одному заданию и жди ответа, правильный ответ заранее не показывай, каждую ошибку объясняй по-русски.`)};instBtn();
  $('#go').onclick=()=>location.hash=hid(c);$('#rep').onclick=()=>location.hash='repeat';note()}
 // ---------- lesson
 let L=null;const free=new Set;
 const words=id=>WS[id]||[],has=(l,s)=>s==='W'?words(l.id).length:s==='X'?dict(l.id).length:s==='N'?sents(l.id).length:s==='M'?(l.C.length||l.H.length):(l[s]||'').length;
-const stepsOf=l=>['W','X','N','R','C','D','H','V','P','E','M','S','T'].filter(s=>has(l,s));
-const isOk=(l,s)=>{const p=get(l.id);return s==='W'?Object.keys(p.w).length>=words(l.id).length:s==='X'?dict(l.id).every(i=>p.d['x'+i]):s==='N'?sents(l.id).every(i=>p.d['n'+i]):s==='T'?p.t>=80:s==='V'?l.V.every(vknown)&&(l.id[0]!=='5'||!!p.d.V):s==='M'?!!p.d.H&&!Object.values(p.m).some(m=>!m.ok):!!p.d[s]};
-function lesson(id,s){L=LS.find(l=>l.id===id);run=null;hush();if(VX){pack(id).catch(()=>{});if(sents(id).length)pack('n'+id).catch(()=>{})}const st=stepsOf(L);step=st.includes(s)?s:st.find(x=>!isOk(L,x))||st[0];
+const stepsOf=l=>[...(tracks[l.id]?['B']:[]),'W','X','N','R','C','D','H','V','P','E','M','S','T'].filter(s=>s==='B'||has(l,s));
+const isOk=(l,s)=>{const p=get(l.id);return s==='B'?!meter(l.id).first&&!pending(l.id).length:s==='W'?Object.keys(p.w).length>=words(l.id).length:s==='X'?dict(l.id).every(i=>p.d['x'+i]):s==='N'?sents(l.id).every(i=>p.d['n'+i]):s==='T'?passed(l.id):s==='V'?l.V.every(vknown)&&(l.id[0]!=='5'||!!p.d.V):s==='M'?!!p.d.H&&!Object.values(p.m).some(m=>!m.ok):!!p.d[s]};
+let viaPlan=false;function lesson(id,s,via=false){viaPlan=via;L=LS.find(l=>l.id===id);run=null;hush();if(VX){pack(id).catch(()=>{});if(sents(id).length)pack('n'+id).catch(()=>{})}const st=stepsOf(L);step=st.includes(s)?s:tracks[id]?'B':st.find(x=>!isOk(L,x))||st[0];
  const i=LS.indexOf(L),prev=LS[i-1],lock=prev&&!passed(prev.id)&&!passed(id);
- app.innerHTML=`<div style="--c:${col(id)}"><div class="head"><button id="back">К карте курса</button><h1>${id} ${esc(L.title)}</h1><p class="mut">${esc(L.topic)}</p></div>${lock&&!free.has(id)?'':`<div class="track"><span>Шаг ${st.indexOf(step)+1} из ${st.length} · ${NM[step]}</span><progress aria-label="Завершено этапов" max="${st.length}" value="${st.filter(x=>isOk(L,x)).length}"></progress><span>Готово ${st.filter(x=>isOk(L,x)).length} из ${st.length}</span></div>`}
+ app.innerHTML=`<div style="--c:${col(id)}"><div class="head"><button id="back">К карте курса</button><h1>${id} ${esc(L.title)}</h1><p class="mut">${esc(L.topic)}</p></div>${lock&&!free.has(id)?'':tracks[id]?'<div class="track" id="meter" aria-live="polite"></div>':`<div class="track"><span>Шаг ${st.indexOf(step)+1} из ${st.length} · ${NM[step]}</span><progress aria-label="Завершено этапов" max="${st.length}" value="${st.filter(x=>isOk(L,x)).length}"></progress><span>Готово ${st.filter(x=>isOk(L,x)).length} из ${st.length}</span></div>`}
  <nav class="steps" style="--n:${st.length}" aria-label="Этапы урока">${st.map(x=>`<button data-s="${x}" class="${isOk(L,x)?'ok':''}" ${x===step?'aria-current="step"':''}>${NM[x]}</button>`).join('')}</nav><div class="pick"><select id="sel" aria-label="Этап урока">${st.map((x,j)=>`<option value="${x}" ${x===step?'selected':''}>${j+1} из ${st.length}. ${NM[x]}${isOk(L,x)?' ✓':''}</option>`).join('')}</select></div><div class="body ${step==='W'?'wide':''}" id="body"></div></div>`;
  $('#back').onclick=()=>location.hash='';app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>lesson(id,b.dataset.s));$('#sel').onchange=e=>lesson(id,e.target.value);
  if(lock&&!free.has(id)){$('.steps').hidden=true;$('.steps').style.display='none';$('.pick').style.display='none';$('#body').innerHTML=`<div class="pan stack"><h2>Сначала закончи урок ${prev.id}</h2><p>Курс идёт по порядку: этот урок откроется, когда тест урока ${prev.id} будет сдан на 80%.</p><div class="row act"><button class="go" id="a">К уроку ${cur()}</button><button id="b">Открыть всё равно</button></div></div>`;$('#a').onclick=()=>location.hash=hid(cur());$('#b').onclick=()=>{free.add(id);lesson(id)};return}
- VIEW[step]($('#body'))}
+ if(tracks[id])refreshMeter(id);VIEW[step]($('#body'))}
 const mark=s=>{get(L.id).d[s]=1;save(L.id)};
-const nextStep=()=>{const st=stepsOf(L),n=st[st.indexOf(step)+1];lesson(L.id,n||step);scrollTo(0,0)};
-const nextName=()=>{const st=stepsOf(L);return NM[st[st.indexOf(step)+1]]||''};
+const nextStep=()=>{if(viaPlan){lesson(L.id,'B');scrollTo(0,0);return}const st=stepsOf(L),n=st[st.indexOf(step)+1];lesson(L.id,n||step);scrollTo(0,0)};
+const nextName=()=>{if(viaPlan)return 'План';const st=stepsOf(L);return NM[st[st.indexOf(step)+1]]||''};
 let mic={p(){},f(){},s(){}};
 const why=x=>{const c=x&&x.code||'';return c==='not_granted'?'Ты не разрешил странице обращаться к Claude. Можно скопировать задание в чат.':/rate/.test(c)?'Лимит запросов к Claude исчерпан. Попробуй позже.':'Claude сейчас не ответил. Попробуй ещё раз.'};
 const vex=(i,j)=>plain(VE[i][j]),hi=x=>x.split(/\[|\]/).map((t,i)=>i%2?`<strong>${esc(t)}</strong>`:esc(t)).join('');
@@ -289,20 +526,20 @@ function diff(v,a){v=[...v.trim()];a=[...a];const n=v.length,m=a.length,eq=(x,y)
  let i=n,j=m;const V=[],A=[],sp=c=>c===' '?'\u00a0':esc(c);while(i||j){const ok=i&&j&&eq(v[i-1],a[j-1]);if(i&&j&&d[i][j]===d[i-1][j-1]+(ok?0:1)){V.unshift(ok?sp(v[i-1]):`<i class="lx">${sp(v[i-1])}</i>`);A.unshift(ok?sp(a[j-1]):`<i class="lr">${sp(a[j-1])}</i>`);i--;j--}else if(j&&d[i][j]===d[i][j-1]+1){A.unshift(`<i class="lr">${sp(a[--j])}</i>`)}else V.unshift(`<i class="lx">${sp(v[--i])}</i>`)}
  return`<div class="df"><span>Ты написал</span><p lang="en">${V.join('')||'ничего'}</p><span>Правильно</span><p lang="en">${A.join('')}</p></div>`}
 function spell(box,id,list,done){const w=words(id),q=[...list],seen=new Set,wrong=new Set;let n=0;run=1;
- const key=i=>id+':W:'+i,tgt=i=>spw(w[i][0]),same=(v,i)=>!!base(v)&&(base(v)===base(tgt(i))||bare(v)===bare(tgt(i)));
+ const key=i=>id+':X:'+i,tgt=i=>spw(w[i][0]),same=(v,i)=>!!base(v)&&(base(v)===base(tgt(i)));
  const draw=()=>{if(n>=q.length)return fin();const i=q[n],again=seen.has(i),hear=r=>say([[tgt(i),0]],r);let st=0;
   box.innerHTML=`<form class="pan stack"><div class="bar"><i style="width:${n/q.length*100}%"></i></div><p class="mut">${again?'Ещё раз':'Слово '+(n+1)+' из '+q.length}, напиши то, что слышишь</p><p class="q">${esc(w[i][1])}</p><div class="row act"><button type="button" id="h1">Послушать</button><button type="button" id="h2">Медленно</button></div><input id="ans" aria-label="Напиши слово по-английски" placeholder="Напиши по-английски" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en"><div id="fb" aria-live="polite"></div><div class="row act"><button class="go" id="ok">Проверить</button><button type="button" id="dk">Не знаю</button></div></form>`;
   const inp=$('#ans',box),fb=$('#fb',box);inp.focus({preventScroll:true});hear();$('#h1',box).onclick=()=>{hear();inp.focus()};$('#h2',box).onclick=()=>{hear(.7);inp.focus()};
   const good=()=>{st=2;inp.readOnly=true;$('#dk',box)?.remove();$('#ok',box).textContent='Дальше';$('#ok',box).focus({preventScroll:true})};
   const judge=v=>{const y=same(v,i);if(!st){const p=get(id),first=!again;seen.add(i);
-    if(y){if(first)p.d['x'+i]=1;const m=p.m[key(i)];if(m&&!m.ok&&first)p.m[key(i)]={...m,ok:true,at:Date.now()};save(id);fb.innerHTML=`<div class="fb y"><b>Верно: ${esc(tgt(i))}</b></div>`;return good()}
-    wrong.add(i);p.m[key(i)]={my:v,at:Date.now(),ok:false};save(id);if(q.filter(x=>x===i).length<3)q.push(i);st=1;fb.innerHTML=`<div class="fb n"><b>Есть ошибка</b>${diff(v,tgt(i))}<span>Теперь перепиши слово правильно.</span></div>`;inp.value='';inp.focus();$('#dk',box).remove();$('#ok',box).textContent='Проверить ещё раз';hear(.7);return}
-   if(y){fb.innerHTML=`<div class="fb y"><b>Теперь верно. Это слово вернётся ещё раз</b></div>`;good()}else{fb.innerHTML=`<div class="fb n"><b>Ещё не так</b>${diff(v,tgt(i))}</div>`;inp.select()}};
+    if(y){const it=item(key(i));recordRight(it);fb.innerHTML=`<div class="fb y"><b>Верно · ${esc(tgt(i))}</b>${feedback(it)}</div>`;return good()}
+    wrong.add(i);recordError(item(key(i)),v);if(q.filter(x=>x===i).length<3)q.splice(n+3,0,i);st=1;fb.innerHTML=`<div class="fb n"><b>Есть ошибка</b>${diff(v,tgt(i))}<span>Теперь перепиши слово правильно.</span></div>`;inp.value='';inp.focus();$('#dk',box).remove();$('#ok',box).textContent='Проверить ещё раз';hear(.7);return}
+   if(y){fb.innerHTML=`<div class="fb y"><b>Теперь верно. Повтори по памяти, чтобы закрепить</b></div>`;good()}else{fb.innerHTML=`<div class="fb n"><b>Ещё не так</b>${diff(v,tgt(i))}</div>`;inp.select()}};
   $('form',box).onsubmit=e=>{e.preventDefault();if(st===2){n++;return draw()}if(inp.value.trim())judge(inp.value);else inp.focus()};$('#dk',box).onclick=()=>judge('')};
  const fin=()=>{run=null;hush();const bad=[...wrong];box.innerHTML=`<div class="pan stack"><p class="big">${list.length-bad.length} из ${list.length}</p><h2>${bad.length?'Без ошибок с первого раза':'Все слова написаны без ошибок'}</h2>${bad.length?`<p>Повтори написание: <b lang="en">${bad.map(i=>esc(tgt(i))).join(', ')}</b></p>`:''}<div class="row act"><button class="go" id="a">К диктанту</button>${bad.length?'<button id="g">Отработать ошибки в ChatGPT</button>':''}</div><p class="mut" id="msg"></p></div>`;$('#a',box).onclick=()=>{scrollTo(0,0);done()};if(bad.length)$('#g',box).onclick=()=>{$('#msg',box).textContent=gpt(spellP(id,bad))}};
  draw()}
 const spellP=(id,l)=>`Ты мой преподаватель английского, уровень Elementary. Проведи со мной диктант на правописание. Слова: ${l.slice(0,40).map(i=>spw(words(id)[i][0])+' ('+words(id)[i][1]+')').join('; ')}.\nПравила: называй по одному русскому переводу и жди, пока я напишу слово по-английски. Само слово заранее не показывай. Проверяй каждую букву. Если есть ошибка, покажи, какая буква неверная, объясни по-русски, как запомнить написание, и верни это слово через 2-3 слова. В конце дай список слов, где я ошибся.`;
-const VIEW={
+const VIEW={B:journey,
 X(b){const w=words(L.id),a=dict(L.id),p=get(L.id),left=a.filter(i=>!p.d['x'+i]),src=(left.length?left:shuf(a)).slice(0,10);
  b.innerHTML=`<div class="stack"><div class="pan stack"><h2>Правописание: ${a.length-left.length} из ${a.length}</h2><p>Слушаешь слово и пишешь его по буквам. Ошибочные буквы подсвечу, слово попрошу переписать, и оно вернётся ещё раз. Засчитываю только то, что написано верно с первого раза.</p><div class="row act"><button class="go" id="tr">${left.length?`Диктант: ${src.length}`:'Повторить: '+src.length}</button><button id="cg">Диктант в ChatGPT</button><button id="nx">Дальше: ${nextName()}</button></div><p class="mut" id="msg"></p></div></div>`;
  $('#nx').onclick=nextStep;$('#cg').onclick=()=>{$('#msg').textContent=gpt(spellP(L.id,left.length?left:a))};$('#tr').onclick=()=>{const id=L.id;spell(b,id,shuf(src),()=>lesson(id,'X'))}},
@@ -332,9 +569,9 @@ E(b){const p=get(L.id),pr=t=>`Ты преподаватель английско
  $('#nx').onclick=()=>{keep();if(tx.value.trim())mark('E');nextStep()};
  $('#ck').onclick=async e=>{const t=tx.value.trim(),btn=e.target;if(!t){tx.focus();return}keep();if(!AI){mark('E');$('#msg').textContent=gpt(pr(t));return}
   btn.disabled=true;$('#msg').textContent='Claude проверяет...';try{const a=await AI(pr(t),{onText:({text})=>{if(f.isConnected){f.hidden=false;f.textContent=text}}});get(id).e={t:tx.value,f:a.text,at:Date.now()};get(id).d.E=1;save(id);if(f.isConnected){f.hidden=false;f.textContent=a.text;$('#msg').textContent='Готово. Исправь текст сам и проверь ещё раз.'}}catch(x){if(btn.isConnected)$('#msg').textContent=why(x)}btn.disabled=false}},
-M(b){const k=Object.keys(get(L.id).m).filter(x=>!get(L.id).m[x].ok);if(!k.length){b.innerHTML=`<div class="pan stack"><h2>Ошибок на повторение нет</h2><p class="mut">Если ошибёшься в словах, упражнениях или тесте, задание появится здесь.</p><button class="go" id="nx">Дальше: ${nextName()}</button></div>`;$('#nx').onclick=nextStep;return}
- b.innerHTML=`<div class="stack"><div class="pan"><h2>Разбор: ${k.length}</h2>${k.map(x=>{const it=item(x),m=get(L.id).m[x];return it?`<div class="wr"><b>${esc(it.q)}</b><p>Твой ответ: ${esc(m.my||'не знаю')}. Правильно: <b>${esc(show(it.a))}</b></p><p class="mut">${esc(hint(it,m.my)||it.why)}</p></div>`:''}).join('')}</div><button class="go" id="fx">Исправить ошибки</button></div>`;
- $('#fx').onclick=()=>start(b,k,{done:()=>lesson(L.id,'M'),name:'К разбору'})},
+M(b){const k=Object.keys(get(L.id).m).filter(x=>!get(L.id).m[x].ok);if(!k.length){if(tracks[L.id]){b.innerHTML='<div class="pan stack"><h2>Ошибки исправлены</h2><button class="go" id="nx">К плану урока</button></div>';$('#nx').onclick=()=>lesson(L.id,'B');return}b.innerHTML=`<div class="pan stack"><h2>Ошибок на повторение нет</h2><p class="mut">Если ошибёшься в словах, упражнениях или тесте, задание появится здесь.</p><button class="go" id="nx">Дальше: ${nextName()}</button></div>`;$('#nx').onclick=nextStep;return}
+ b.innerHTML=`<div class="stack"><div class="pan"><h2>Разбор: ${k.length}</h2>${k.map(x=>{const it=item(x),m=get(L.id).m[x];return it?`<div class="wr"><small>${NM[x.split(':')[1]]||'Диалог'} · Ошибок ${m.count||1} · Закреплено ${m.hits||0}/2</small><p><b>${esc(it.q)}</b></p><p>Твой ответ: ${esc(m.my||'не знаю')}. Правильно: <b>${esc(show(it.a))}</b></p><p class="mut">${esc(extraHelp(it,m.my))}</p></div>`:''}).join('')}</div><button class="go" id="fx">Исправить ошибки</button></div>`;
+ $('#fx').onclick=()=>start(b,reviewKeys(k.slice(0,5)),{done:()=>lesson(L.id,'M'),name:'К разбору'})},
 S(b){const pr=`Проведи со мной разговорную практику по английскому, уровень Elementary. Урок ${L.id} «${L.title}», тема: ${L.topic}.\nЗадания:\n${L.S.map((s,i)=>i+1+'. '+s).join('\n')}\n${words(L.id).length?'Слова урока: '+words(L.id).map(w=>w[0]).join(', ')+'.\n':''}Говори короткими простыми фразами по-английски, задавай по одному вопросу и жди ответа. Не подсказывай заранее. Если я прошу повторить или перевести, останься на том же вопросе. Ошибку кратко объясни по-русски и попроси повторить исправленную фразу. В конце дай две фразы для повторения.`;
  const id=L.id,hist=[{role:'user',content:pr+'\nКаждый ответ давай строго в JSON: {"en":"твоя реплика по-английски, 1-2 коротких предложения и один вопрос","fix":"если в моей последней фразе есть ошибка: как правильно и почему, по-русски, иначе пустая строка"}. Мои дальнейшие сообщения это реплики в разговоре. Начни разговор с первого задания.'}];
  b.innerHTML=`<div class="stack"><div id="warmup"></div><ul class="rule">${L.S.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><div class="pan stack"><div class="chat" id="ch" aria-live="polite"></div><div id="cs" class="stack"><p>${AI?'Поговори с Claude прямо здесь: он задаёт вопрос голосом, ты отвечаешь, ошибки объясняются по-русски.':'Открой разговор в ChatGPT и включи там голосовой режим: он задаёт вопросы, ты отвечаешь вслух, ошибки объясняет по-русски.'}</p><div class="row act">${AI?'<button class="go" id="bg">Начать разговор</button>':''}<button id="cp" class="${AI?'':'go'}">Разговор в ChatGPT</button></div></div><form id="cf" class="stack" hidden><input id="ci" lang="en" autocomplete="off" spellcheck="false" aria-label="Твой ответ" placeholder="Ответь по-английски"><div class="row act"><button class="go">Ответить</button><button type="button" id="mc" hidden>Говорить</button></div></form><p class="mut" id="msg"></p><textarea id="ta" hidden readonly></textarea></div><button id="nx">Поговорил, дальше: ${nextName()}</button></div>`;
@@ -344,7 +581,17 @@ S(b){const pr=`Проведи со мной разговорную практи�
  $('#bg').onclick=()=>{if(!wait)turn()};$('#cf').onsubmit=e=>{e.preventDefault();const v=ci.value.trim();if(!v||wait)return;ci.value='';add('u',v);hist.push({role:'user',content:v});if(hist.length>=8){get(id).d.S=1;save(id)}turn()};
  if(DI){const m=$('#mc');m.hidden=false;let fin='';const upd=t=>{if(rec&&ci.isConnected)ci.value=(fin+' '+t).trim()};mic={p:upd,f:t=>{if(rec){fin=(fin+' '+t).trim();upd('')}},s:s=>{if(m.isConnected){m.textContent=s==='listening'?'Стоп':'Говорить';if(s==='idle')setTimeout(()=>rec=false,300)}}};
   m.onclick=()=>{if(rec){DI.stop().catch(()=>{});return}hush();fin='';rec=true;DI.start().catch(x=>{rec=false;m.textContent='Говорить';if(x&&x.code==='not_granted')m.hidden=true})}}else msg.textContent='Можно отвечать голосом: нажми на поле ввода и выбери микрофон на клавиатуре телефона.'},
-T(b){const p=get(L.id);let pool=words(L.id).map((_,i)=>L.id+':W:'+i);if(!pool.length)pool=LS.filter(l=>L.id[0]==='5'||l.id[0]===L.id[0]).flatMap(l=>words(l.id).map((_,i)=>l.id+':W:'+i));
+T(b,skip=false){
+ if(!skip&&tracks[L.id]&&!passed(L.id)){
+  const {first,left}=meter(L.id)
+  if(first||left.length){
+   b.innerHTML='<div class="pan stack"><h2>Перед тестом</h2><p>'+(left.length?'Осталось закрепить ошибок — '+left.length+'.':'Следующий блок — '+esc(first.name)+'.')+'</p><button class="go" id="resume">Вернуться к плану</button><button id="early">Проверить себя сейчас</button><p class="mut">Если сдашь тест досрочно, урок откроется после исправления ошибок. Пропущенная практика останется в плане.</p></div>'
+   $('#resume').onclick=()=>lesson(L.id,'B')
+   $('#early').onclick=()=>VIEW.T(b,true)
+   return
+  }
+ }
+ const p=get(L.id);let pool=words(L.id).map((_,i)=>L.id+':W:'+i);if(!pool.length)pool=LS.filter(l=>L.id[0]==='5'||l.id[0]===L.id[0]).flatMap(l=>words(l.id).map((_,i)=>l.id+':W:'+i));
  const ex=L.id==='5.8'||L.id==='6.8',tr=L.P.map((_,i)=>L.id+':P:'+i),k=[...shuf(L.T.map((_,i)=>L.id+':T:'+i)),...(ex?[]:shuf(pool).slice(0,6)),...(L.V?shuf(L.V).slice(0,3).map(vkey):[]),...shuf(tr).slice(0,ex?6:3)];
  b.innerHTML=`<div class="pan stack"><h2>${ex?'Итоговый экзамен':'Контрольный тест'}: ${k.length} заданий</h2><p>Ответы увидишь в конце. Чтобы перейти дальше, нужно 80%.${p.t?` Лучший результат: <b>${p.t}%</b>.`:''}</p><button class="go" id="st">Начать</button></div>`;
  $('#st').onclick=()=>start(b,k,{test:1})}};
@@ -358,26 +605,26 @@ function gpt(t){const u='https://chatgpt.com/?q='+encodeURIComponent(t),w=u.leng
 async function copy(t,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(t);btn.textContent='Скопировано'}catch(e){const a=$('#ta');if(a){a.hidden=false;a.value=t;a.focus();a.select()}btn.textContent='Выдели и скопируй'}setTimeout(()=>btn.textContent=o,2500)}
 // ---------- one task at a time
 function start(box,keys,o){const R=run={keys:[...keys],i:0,n:keys.length,seen:new Set,wrong:[],ok:0};
- const mist=(it,v)=>{get(it.id).m[it.key]={my:v,at:Date.now(),ok:false};save(it.id)},fixed=it=>{const m=get(it.id).m[it.key];if(m&&!m.ok){get(it.id).m[it.key]={...m,ok:true,at:Date.now()};save(it.id)}};
+ const mist=recordError,fixed=recordRight;
  function draw(){if(R.i>=R.keys.length)return fin();const it=item(R.keys[R.i]);if(!it){R.i++;return draw()}const again=R.seen.has(it.key);
-  box.innerHTML=`<form class="pan stack"><div class="bar"><i style="width:${R.i/R.keys.length*100}%"></i></div><p class="mut">${again?'Ещё раз':'Задание '+(R.i+1)+' из '+R.keys.length}${it.sent?', впиши пропущенное слово':it.word?', переведи на английский':it.verb?', напиши три формы через пробел':/:P:/.test(it.key)?', переведи предложение':''}</p><p class="q">${esc(it.q).replace('___','<span class="gap" aria-label="пропуск"></span>')}</p>${it.ru?`<p class="mut">${esc(it.ru)}</p>`:''}<input id="ans" aria-label="Твой ответ" placeholder="Твой ответ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en"><div class="row act" id="ac"><button class="go">${o.test?'Ответить':'Проверить'}</button><button type="button" id="dk">Не знаю</button></div><div id="fb" aria-live="polite"></div></form>`;
-  const f=$('form',box),inp=$('#ans',box);if(!o.nofocus||R.i)inp.focus({preventScroll:true});let done=false;
+  box.innerHTML=`<form class="pan stack"><div class="bar"><i style="width:${R.i/R.keys.length*100}%"></i></div><p class="mut">${again?'Повтор по памяти':'Задание '+(R.seen.size+1)+' из '+R.n}${it.dictation?', напиши на слух':it.sent?', впиши пропущенное слово':it.word?', переведи на английский':it.verb?', напиши три формы через пробел':/:P:/.test(it.key)?', переведи предложение':''}</p>${it.dictation?'<button type="button" id="hear">Послушать</button>':""}${it.key.includes(":L:")&&step!=="D"?'<details><summary>Текст диалога</summary>'+LS.find(l=>l.id===it.id).D.map(t=>'<p>'+esc(t)+'</p>').join("")+'</details>':""}<p class="q">${esc(it.q).replace('___','<span class="gap" aria-label="пропуск"></span>')}</p>${it.ru?`<p class="mut">${esc(it.ru)}</p>`:''}<input id="ans" aria-label="Твой ответ" placeholder="Твой ответ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en"><div class="row act" id="ac"><button class="go">${o.test?'Ответить':'Проверить'}</button><button type="button" id="dk">Не знаю</button></div><div id="fb" aria-live="polite"></div></form>`;
+  const f=$('form',box),inp=$('#ans',box);if(!o.nofocus||R.i)inp.focus({preventScroll:true});let done=false;if(it.dictation){$('#hear',box).onclick=()=>say([[it.a,0]]);say([[it.a,0]])}
   const judge=v=>{done=true;const y=check(it,v),first=!again;R.seen.add(it.key);if(o.srs&&first&&(it.word||it.sent)){const i=+it.key.split(':')[2];plan(it.id,i,y?card(it.id,i)[0]+1:0);save(it.id)}
-   if(y){if(first){R.ok++;if(!o.test||it.word)fixed(it)}if(it.verb&&first&&!o.test){get(it.id).d['v'+it.key.split(':')[2]]=1;save(it.id)}if(it.word&&first&&!o.test){const i=+it.key.split(':')[2];get(it.id).w[i]=1;if(!o.srs&&!get(it.id).r[i])plan(it.id,i,0);save(it.id)}if(it.sent&&first&&!o.srs){get(it.id).d['n'+it.key.split(':')[2]]=1;save(it.id)}}
-   else{if(first)R.wrong.push([it,v]);mist(it,v);if(!o.test&&R.keys.filter(k=>k===it.key).length<3)R.keys.push(it.key)}
+   if(y){if(first)R.ok++;if(!o.test||it.word||get(it.id).m[it.key]&&!get(it.id).m[it.key].ok)fixed(it);if(it.verb&&first&&!o.test){get(it.id).d['v'+it.key.split(':')[2]]=1;save(it.id)}}
+   else{if(first)R.wrong.push([it,v]);mist(it,v);if(!o.test&&R.keys.filter(k=>k===it.key).length<3)R.keys.splice(R.i+3,0,it.key)}
    if(o.test){R.i++;return draw()}
-   inp.readOnly=true;$('#fb',box).innerHTML=`<div class="fb ${y?'y':'n'}"><b>${y?'Верно':'Неверно. Правильно: '+esc(show(it.a))}</b>${it.sent?`<span lang="en">${esc(it.sent)}</span>`:''}${!y&&v&&it.sent?diff(v,it.a):''}${!y&&v&&(it.word||it.verb)?diff(v,it.verb?it.v.slice(0,3).join(' '):spw(it.a)):''}${!y&&hint(it,v)?`<span>${esc(hint(it,v))}</span>`:""}${it.why?`<span>${esc(it.why)}</span>`:''}</div>`;
+   inp.readOnly=true;$('#fb',box).innerHTML=`<div class="fb ${y?'y':'n'}"><b>${y?'Верно':'Неверно. Правильно: '+esc(show(it.a))}</b>${it.sent?`<span lang="en">${esc(it.sent)}</span>`:''}${!y&&v&&it.sent?diff(v,it.a):''}${!y&&v&&(it.word||it.verb||it.dictation)?diff(v,it.verb?it.v.slice(0,3).join(' '):spw(it.a)):''}${!y?`<span>${esc(extraHelp(it,v))}</span><span>Задание сохранено в разделе «Ошибки».</span>`:`<span>${esc(feedback(it)||it.why)}</span>`}</div>`;
    $('#ac',box).innerHTML=`<button class="go">Дальше</button>${canSay()&&(it.word||it.verb||/:P:/.test(it.key)||it.q.includes('___'))?'<button type="button" id="hr">Послушать</button>':''}${!y&&v&&!it.word&&!it.verb&&!it.sent?'<button type="button" id="gp">Спросить ChatGPT</button>':''}`;
    const gq=$('#gp',box);if(gq)gq.onclick=()=>gpt(`Объясни по-русски, коротко и просто, уровень Elementary. Задание по английскому: «${it.q}». Мой ответ: «${v}». Правильный ответ: «${show(it.a)}». Мой вариант тоже возможен? Если нет, в чём ошибка? Потом дай одно похожее задание и жди ответа.`);
    const q=$('#ai',box);if(q)q.onclick=async()=>{q.disabled=true;q.textContent='Проверяю...';try{const g=await judgeAI(it,v);if(!q.isConnected)return;if(g.ok){const j=R.keys.lastIndexOf(it.key);if(j>R.i)R.keys.splice(j,1);if(first){R.ok++;R.wrong=R.wrong.filter(w=>w[0].key!==it.key)}fixed(it)}$('#fb',box).innerHTML=`<div class="fb ${g.ok?'y':'n'}"><b>${g.ok?'Засчитано':'Всё-таки ошибка. Правильно: '+esc(show(it.a))}</b><span>${esc(g.why)}</span></div>`;q.remove()}catch(x){if(q.isConnected){q.textContent=why(x);}}};
    const h=$('#hr',box);if(h)h.onclick=()=>say([[it.sent?it.sent:it.verb?vsay(it.v):it.word?spw(it.a):/:P:/.test(it.key)?it.a.split('/')[0]:spq(it.q,show(it.a)),0]],it.verb?.8:.9);$('#ac .go',box).focus({preventScroll:true});if(it.sent&&canSay())say([[it.sent,0]])};
   f.onsubmit=e=>{e.preventDefault();if(done){R.i++;return draw()}if(!inp.value.trim()){inp.focus();return}judge(inp.value.trim())};$('#dk',box).onclick=()=>judge('')}
  function fin(){run=null;let pc=Math.round(R.ok/R.n*100);if(o.end)o.end();
-  if(o.test){const p=get(L.id),was=p.t>=80;p.t=Math.max(p.t,pc);save(L.id);const nx=LS[LS.indexOf(L)+1];
-   box.innerHTML=`<div class="stack"><div class="pan stack"><p class="big">${pc}%</p><h2>${pc>=80?(nx?'Тест сдан, следующий урок открыт':'Экзамен сдан, курс пройден'):'Пока меньше 80%. Разбери ошибки и попробуй ещё раз'}</h2><div class="row act">${pc>=80&&nx?`<button class="go" id="a">Урок ${nx.id}</button>`:`<button class="go" id="a">К ошибкам</button>`}<button id="r">Пройти ещё раз</button></div></div>${R.wrong.length?`<div class="pan"><h2>Что повторить</h2>${R.wrong.map(([it,v])=>`<div class="wr"><b>${esc(it.q)}</b><p>Твой ответ: ${esc(v||'не знаю')}. Правильно: <b>${esc(show(it.a))}</b></p><p class="mut">${esc(it.why)}</p></div>`).join('')}</div>`:''}</div>`;
-   $('#a').onclick=()=>pc>=80&&nx?location.hash=hid(nx.id):stepsOf(L).includes('M')?lesson(L.id,'M'):location.hash='repeat';$('#r').onclick=()=>lesson(L.id,'T');
+  if(o.test){const p=get(L.id),was=p.t>=80;if(!was&&tracks[L.id])p.d.J=1;p.t=Math.max(p.t,pc);save(L.id);const nx=LS[LS.indexOf(L)+1];
+   box.innerHTML=`<div class="stack"><div class="pan stack"><p class="big">${pc}%</p><h2>${pc>=80&&!pending(L.id).length?(nx?'Тест сдан, следующий урок открыт':'Экзамен сдан, курс пройден'):pc>=80?'Тест сдан. Закрепи ошибки перед следующим уроком':'Пока меньше 80%. Разбери ошибки и попробуй ещё раз'}</h2><div class="row act">${pc>=80&&nx&&!pending(L.id).length?`<button class="go" id="a">Урок ${nx.id}</button>`:`<button class="go" id="a">К ошибкам</button>`}<button id="r">Пройти ещё раз</button></div></div>${R.wrong.length?`<div class="pan"><h2>Что повторить</h2>${R.wrong.map(([it,v])=>`<div class="wr"><b>${esc(it.q)}</b><p>Твой ответ: ${esc(v||'не знаю')}. Правильно: <b>${esc(show(it.a))}</b></p><p class="mut">${esc(extraHelp(it,v))}</p></div>`).join('')}</div>`:''}</div>`;
+   $('#a').onclick=()=>pc>=80&&nx&&!pending(L.id).length?location.hash=hid(nx.id):stepsOf(L).includes('M')?lesson(L.id,'M'):location.hash='repeat';$('#r').onclick=()=>lesson(L.id,'T');
    const ap=R.wrong.filter(([it,v])=>v&&!it.word&&!it.verb);if(AI&&ap.length&&!R.rechecked){const q=document.createElement('button');q.textContent='Перепроверить ошибки с Claude';box.firstChild.append(q);q.onclick=async()=>{q.disabled=true;q.textContent='Claude проверяет...';try{for(const w of ap){const g=await judgeAI(w[0],w[1]);if(g.ok){R.ok++;R.wrong=R.wrong.filter(x=>x!==w);fixed(w[0])}else w[0].why=g.why}R.rechecked=true;if(q.isConnected)fin()}catch(x){if(q.isConnected){q.textContent=why(x)}}}}}
-  else{box.innerHTML=`<div class="pan stack"><p class="big">${R.ok} из ${R.n}</p><h2>${R.wrong.length?'С первого раза. Ошибки сохранил для повторения':'Без ошибок'}</h2><button class="go" id="a">${esc(o.name)}</button></div>`;$('#a').onclick=()=>{scrollTo(0,0);o.done()}}}
+  else{box.innerHTML=`<div class="pan stack"><p class="big">${R.ok} из ${R.n}</p><h2>${R.wrong.length?'Верно с первой попытки. Незакреплённые задания остались в ошибках':'Без ошибок'}</h2><button class="go" id="a">${esc(o.name)}</button></div>`;$('#a').onclick=()=>{scrollTo(0,0);o.done()}}}
  draw()}
 // ---------- repeat
 function repeat(){run=null;L=null;const er=open_(),kn=allW().map(([id,i])=>id+':W:'+i),due=dueW(),tm=dueW(day()+1).length-due.length,sure=allW().filter(([id,i])=>card(id,i)[0]>=5),
@@ -386,7 +633,7 @@ function repeat(){run=null;L=null;const er=open_(),kn=allW().map(([id,i])=>id+':
  app.innerHTML=`<div style="--c:var(--l4)"><div class="head"><button id="back">К карте курса</button><h1>Повторение</h1><p class="mut">Слово возвращается через 1, 3, 7, 16 и 35 дней. Ошибся: начинает заново. Пять верных повторений: знаешь твёрдо.</p></div><div class="body stack"><div id="bx"></div><div class="pan stack"><p>Отправь итог в ChatGPT: он разберёт ошибки и подскажет, что повторить.</p><button id="cp">Разобрать итог в ChatGPT</button><p class="mut" id="msg"></p><textarea id="ta" hidden readonly style="width:100%;min-height:200px;font:inherit;background:var(--bg);color:inherit;border-radius:12px;padding:12px"></textarea></div></div></div>`;
  $('#back').onclick=()=>location.hash='';$('#cp').onclick=()=>{$('#msg').textContent=gpt('Ты мой преподаватель английского, уровень Elementary. Разбери мои ошибки по-русски, по одной, и на каждую дай похожее задание. Ответ заранее не показывай.\n\n'+sum())};const bx=$('#bx');
  bx.innerHTML=`<div class="stack"><div class="pan stack"><h2>${due.length?'Слов на сегодня: '+due.length:kn.length?'На сегодня всё повторено':'Пока повторять нечего'}</h2><p class="mut">${kn.length?`Завтра добавится: ${tm}. Изучаю: ${kn.length-sure.length}. Знаю твёрдо: ${sure.length}.`:'Выучи первые слова в уроке, и завтра они появятся здесь.'}</p>${q.length?`<button class="go" id="st">Повторить ${q.length}</button>`:''}</div>${xt.length?`<div class="pan stack"><h2>Ошибок: ${er.length}</h2><p class="mut">Задания из всех уроков. ${[...new Set(er.map(k=>k.split(':')[0]))].map(id=>'Урок '+id+' — '+er.filter(k=>k.startsWith(id+':')).length).join(' · ')}</p><button id="er">Исправить ${xt.length}</button></div>`:''}</div>`;
- if(q.length)$('#st').onclick=()=>start(bx,shuf(q),{srs:1,done:repeat,name:'Готово'});if(xt.length)$('#er').onclick=()=>start(bx,shuf(xt),{done:repeat,name:'Готово'})}
+ if(q.length)$('#st').onclick=()=>start(bx,shuf(q),{srs:1,done:repeat,name:'Готово'});if(xt.length)$('#er').onclick=()=>start(bx,reviewKeys(shuf(xt)),{done:repeat,name:'Готово'})}
 function verbs(){run=null;L=null;const all=VB.map((_,i)=>i),n=all.filter(vknown).length;app.innerHTML=`<div style="--c:var(--l3)"><div class="head"><button id="back">К карте курса</button><h1>Неправильные глаголы</h1><p class="mut">Выучено ${n} из ${all.length}. По порядку они идут в уроках 3.4-4.1, повторение в 5.5 и 5.6. Здесь весь список и тренировка вразброс.</p></div><div class="body stack" id="vv"><button class="go" id="tr">Тренировать 10 глаголов</button>${vtable(all)}</div></div>`;$('#back').onclick=()=>location.hash='';vsound(app);$('#tr').onclick=()=>start($('#vv'),shuf(all).slice(0,10).map(vkey),{done:verbs,name:'К списку'})}
 // ---------- start
 function instBtn(){const b=$('#in');if(b&&bip){b.hidden=false;b.onclick=()=>{bip.prompt();b.hidden=true};return}if(!b||!DK)return;b.hidden=!(inst==='available'||inst==='installed'&&DK.install.open);b.textContent=inst==='installed'?'Открыть приложение':'Установить приложение';
@@ -401,6 +648,6 @@ function caps(){const u=n=>{try{return Promise.resolve(window.claude?.use?.(n)).
 function route(){hush();const h=location.hash.slice(1),m=/^l-(\d)-(\d)$/.exec(h);scrollTo(0,0);if(m&&LS.some(l=>l.id===m[1]+'.'+m[2]))lesson(m[1]+'.'+m[2]);else if(h==='mistakes'){repeat();const btn=$('#er');if(btn){btn.scrollIntoView({block:'center'});btn.focus()}}else if(h==='repeat')repeat();else if(h==='verbs')verbs();else if(h==='voices')voices();else home()}
 (async()=>{try{const[a,b,c]=['d-course','d-words','d-verbs'].map(i=>JSON.parse(document.getElementById(i).textContent));LS=a;VB=c;VE=JSON.parse(document.getElementById('d-vx').textContent);const ex=JSON.parse(document.getElementById('d-ex').textContent);const ru=JSON.parse(document.getElementById('d-exru').textContent);b.forEach(([id],i)=>{(EX[id]=EX[id]||[]).push(ex[i]);(RU[id]=RU[id]||[]).push(ru[i])});
  b.forEach(([id,en,ru])=>{(WS[id]=WS[id]||[]).push([en,ru]);const k=base(ru);byRu[k]=[...new Set([...(byRu[k]||[]),...wforms(en)])]});
- addEventListener('hashchange',route);route();connect();caps();if(location.protocol==='https:'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){app.innerHTML='<h1>English Elementary</h1><p style="margin-top:12px">Уроки не загрузились. Проверь интернет и обнови страницу.</p>'}})();
+ initTracks();addEventListener('hashchange',route);route();connect();caps();if(location.protocol==='https:'&&navigator.serviceWorker)navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){app.innerHTML='<h1>English Elementary</h1><p style="margin-top:12px">Уроки не загрузились. Проверь интернет и обнови страницу.</p>'}})();
 }
 </script></body></html>
