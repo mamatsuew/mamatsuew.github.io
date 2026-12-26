@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><title>English Elementary</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="English"><meta name="theme-color" content="#1d1b20">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="English"><meta name="theme-color" content="#14171f">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -16,6 +16,27 @@ input{width:100%;min-height:54px;border:2px solid #6d6676;border-radius:12px;bac
 a{color:inherit}.mut{color:var(--mut)}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.pan{background:var(--pan);border-radius:18px;padding:22px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+[hidden]{display:none!important}
+:root{--bg:#14171f;--pan:#202530;--pan2:#303746;--mut:#b8c2d4;--ink:#f6f8fc;--mint:#92ebca;--l1:#79c7ff;--l2:#b4a1ff;--l4:#83dfb9}
+.mast,.track{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.mast{margin:8px 0 24px}.mast h1{font-size:clamp(20px,3vw,30px);letter-spacing:-.04em}.mast h1 span,.review,.eyebrow,.forms b{color:var(--mint)}
+.mast>span,.track,.summary,.transfer{font-size:14px;color:var(--mut)}
+.today,.forms{display:grid;grid-template-columns:1.55fr 1fr;gap:24px;align-items:center}
+.today{background:linear-gradient(112deg,#253b46,#202630 76%);border:1px solid #384756;padding:clamp(18px,3vw,36px);border-radius:24px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.today h2{font-size:clamp(28px,4vw,48px);letter-spacing:-.035em;margin:8px 0}
+.today .row,.transfer .row{margin-top:18px}
+button.go{background:var(--mint);color:#102d28}
+.summary{display:grid;gap:9px}.summary b,.transfer summary{color:var(--ink)}progress{width:100%;height:10px;accent-color:var(--mint)}
+.tools{margin:16px 0}.transfer{margin-bottom:26px}.transfer summary{cursor:pointer;padding:9px 0}.transfer p{margin:6px 0}
+.line{border:1px solid #303746;border-radius:20px;padding:12px;background:#1a1e28;align-self:start}
+.line h2{display:flex;align-items:center;justify-content:space-between;gap:8px;background:transparent;color:var(--c);padding:8px 4px}.line h2 small{white-space:nowrap}
+.line a{height:auto;padding:9px 4px 9px 0}.line a[aria-current]{background:#293746}.line a::before{width:3px;left:15px}.line small{margin-top:4px}
+.track{margin:0 auto 18px}.track progress{flex:1}.review{display:block;margin:4px 0}
+.forms{grid-template-columns:repeat(3,1fr);gap:10px}.forms p{padding:12px;background:var(--bg);border-radius:12px}
+@media(max-width:740px){.today,.forms{grid-template-columns:1fr}.track{flex-wrap:wrap;gap:6px}.track progress{order:3;flex:0 0 100%}.today button,.tools button{flex:1 1 auto}.mast{gap:6px;flex-wrap:wrap}.mast>span{font-size:12px}.map{grid-template-columns:1fr}.line{padding:10px}}
+@media(min-width:1001px) and (max-width:1180px){.steps{display:none}.pick{display:block;margin-bottom:16px}}
 </style></head><body>
 <style>
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:end;margin-bottom:28px}.top p{margin-top:10px;max-width:60ch}
@@ -151,11 +172,93 @@ const col=id=>`var(--l${id[0]})`,hid=id=>'l-'+id.replace('.','-');
 const voicePanel=()=>TT?`<section class="pan stack" style="margin-top:28px"><h2>Голоса</h2><p class="mut">Нажимай и слушай. В первом ряду выбери мужской голос, во втором женский: ими будут говорить персонажи диалогов.</p>${[['m','Мужской голос'],['f','Женский голос']].map(([k,n])=>`<h3>${n}</h3><div class="vo">${VO.map((_,i)=>`<button data-k="${k}" data-v="${i}" aria-pressed="${VC[k]===i}">Голос ${i+1}</button>`).join('')}</div>`).join('')}<h3>Слова и фразы читает</h3><div class="vo two"><button data-k="w" data-v="m" aria-pressed="${VC.w==='m'}">Мужской</button><button data-k="w" data-v="f" aria-pressed="${VC.w==='f'}">Женский</button></div></section>`:'';
 const voiceBind=()=>app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const k=b.dataset.k;VC[k]=k==='w'?b.dataset.v:+b.dataset.v;try{localStorage.setItem('eng-voices',JSON.stringify(VC))}catch(e){}app.querySelectorAll('[data-k="'+k+'"]').forEach(x=>x.setAttribute('aria-pressed',x===b));const s=k==='w'?VC.w:k;say([[s==='m'?"Hello! I'm Adam. Nice to meet you.":"Hello! I'm Amina. Nice to meet you.",s]])});
 function voices(){run=null;L=null;app.innerHTML=`<div class="head"><button id="back">Назад</button><h1>Голоса</h1></div>${voicePanel()||'<p>Голоса ещё загружаются или здесь недоступны.</p>'}`;$('#back').onclick=()=>history.length>1?history.back():location.hash='';voiceBind()}
+
+function reviewLabel(id,i){
+ const [level,date]=card(id,i),left=date-day()
+ return level>=5?'Знаю твёрдо':left<=0?'Повторить сегодня':left===1?'Повторить завтра':'Повторить '+new Date(Date.now()+left*86400000).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})
+}
+function hint(it,value){
+ const v=base(value||''),target=base(show(it.a))
+ if(it.id!=='1.1'||!v)return ''
+ if(target==='i am a student'&&/^(i am|i m|i'm|im) (an )?student$/.test(v))return 'Перед student нужен артикль a. Слово начинается с согласного звука [s].'
+ if(target==='my family is at home'&&v==='my family at home')return 'Здесь family обозначает семью как единое целое. После my family поставь is.'
+ if(target==='we are at school'&&v==='we at school')return 'После we нужна форма are. По-русски «мы в школе» звучит без глагола, по-английски он нужен.'
+ return ''
+}
+function warmup(l){
+ const prompts=l.id==='1.1'?['Hello! What’s your name?','How are you today?','Where are you now?','Tell me about your family.','How do you say goodbye to a friend?']:l.S
+ const box=$('#warmup')
+ let i=0
+ function draw(){
+  hush()
+  box.innerHTML=`<section class="pan stack"><p class="eyebrow">Разминка · ${i+1} / ${prompts.length}</p><h2>${esc(prompts[i])}</h2><p>Ответь вслух. Здесь нет записи и оценки. Для разбора ответов перейди к разговору ниже.</p><div class="row">${l.id==='1.1'&&canSay()?'<button id="listen">Послушать</button>':''}<button id="advance">${i+1===prompts.length?'Закончить разминку':'Следующее задание →'}</button></div></section>`
+  if($('#listen',box))$('#listen',box).onclick=()=>say([[prompts[i],0]])
+  $('#advance',box).onclick=()=>{if(++i<prompts.length)draw();else{hush();box.textContent='Разминка завершена. Теперь попробуй диалог.'}}
+ }
+ if(prompts.length)draw()
+}
+function combineProgress(data){
+ const valid=x=>{if(!x)throw Error('invalid')}
+ const obj=x=>x&&typeof x==='object'&&!Array.isArray(x)
+ const num=x=>Number.isSafeInteger(x)&&x>=0
+ valid(data?.course===KEY&&obj(data.lessons)&&Object.keys(data.lessons).length)
+ const result={...P}
+ for(const [id,p] of Object.entries(data.lessons)){
+  valid(LS.some(l=>l.id===id)&&obj(p)&&num(p.t)&&p.t<=100)
+  valid([p.w,p.d,p.r,p.m].every(obj))
+  const index=k=>/^(0|[1-9]\d*)$/.test(k)&&+k<words(id).length
+  for(const [k,v] of Object.entries(p.w))valid(index(k)&&v===1)
+  for(const [k,v] of Object.entries(p.d))valid(/^(?:[A-Z]|[xnv]\d+)$/.test(k)&&v===1)
+  for(const [k,v] of Object.entries(p.r))valid(index(k)&&Array.isArray(v)&&v.length===3&&v.every(num)&&v[0]<=5&&v[1]<1000000)
+  for(const [k,m] of Object.entries(p.m))valid(k.startsWith(id+':')&&/^[\d.]+:[WNVCHPTL]:\d+$/.test(k)&&item(k)&&obj(m)&&num(m.at)&&typeof m.my==='string'&&typeof m.ok==='boolean')
+  valid(p.e===null||obj(p.e)&&num(p.e.at)&&typeof p.e.t==='string'&&typeof p.e.f==='string')
+  result[id]=merge(P[id]||blank(),p)
+ }
+ return result
+}
+function bindTransfer(){
+ const file=$('#restore'),status=$('#status')
+ $('#export').onclick=()=>{
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({course:KEY,lessons:P})],{type:'application/json'}))
+  a.download='english-'+new Date().toISOString().slice(0,10)+'.json'
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+ }
+ $('#import').onclick=()=>file.click()
+ file.onchange=async()=>{
+  const f=file.files[0];file.value=''
+  if(!f)return
+  try{
+   if(f.size>10000000)throw Error()
+   const data=JSON.parse(await f.text())
+   if(!file.isConnected)return
+   const merged=combineProgress(data)
+   if(!confirm('Объединить результаты? Лучшие оценки сохранятся. Более свежие черновики заменят прежние.'))return
+   localStorage.setItem(KEY,JSON.stringify(merged))
+   P=merged
+   Object.keys(data.lessons).forEach(id=>dirty.add(id));flush()
+   home();$('.transfer').open=true;$('#status').textContent='Прогресс объединён и сохранён.'
+  }catch{status.textContent='Не удалось загрузить прогресс. Проверь файл курса и свободное место в браузере.'}
+ }
+}
+
 function home(){run=null;const c=cur(),n=LS.filter(l=>passed(l.id)).length,kw=LS.reduce((s,l)=>s+Object.keys(get(l.id).w).length,0),er=open_().length,du=dueW().length,sr=allW().filter(([id,i])=>card(id,i)[0]>=5).length,ax=LS.reduce((s,l)=>s+dict(l.id).length,0),sx=LS.reduce((s,l)=>s+dict(l.id).filter(i=>get(l.id).d['x'+i]).length,0),tot=Object.values(WS).reduce((s,w)=>s+w.length,0);
- app.innerHTML=`<div class="top"><div><h1>English Elementary</h1><p class="st"><span>Сдано тестов: <b>${n} из ${LS.length}</b></span> <span>Написано без ошибок: <b>${sx} из ${ax}</b></span></p><p class="st"><span>Всего слов: <b>${tot}</b></span> <span>Изучаю: <b>${kw-sr}</b></span> <span>Знаю твёрдо: <b>${sr}</b></span> <span>Ошибок: <b>${er}</b></span></p><p class="mut" id="sync"></p></div>
- <div class="row"><button class="${du?'':'go'}" id="go">${n===LS.length?'Открыть':'Учить'} урок ${c}</button><button class="${du?'go':''}" id="rep">${du?'Повторить сегодня: '+du:'Повторение'}</button><button id="vb">Глаголы</button><button id="gt">Урок в ChatGPT</button><button id="in" hidden>Установить приложение</button></div></div>
- <div class="map">${SEC.map((s,i)=>`<section class="line" style="--c:var(--l${i+1})"><h2>${i+1}. ${s}</h2><ol>${LS.filter(l=>l.id[0]==i+1).map(l=>`<li><a href="#${hid(l.id)}"><span class="dot ${passed(l.id)?'done':l.id===c?'now':''}">${l.id.slice(2)}</span><span><b>${esc(l.title)}</b><small>${esc(l.topic)}</small></span></a></li>`).join('')}</ol></section>`).join('')}</div>${voicePanel()}`;
- voiceBind();$('#vb').onclick=()=>location.hash='verbs';$('#gt').onclick=()=>{const l=LS.find(x=>x.id===cur());gpt(`Ты мой преподаватель английского, уровень Elementary. Проведи урок ${l.id} «${l.title}», тема: ${l.topic}. Слова: ${words(l.id).slice(0,40).map(w=>w[0]).join(', ')||'повторение'}. Порядок: слова, правило простым языком, упражнения, диалог по ролям, разговор. Давай по одному заданию и жди ответа, правильный ответ заранее не показывай, каждую ошибку объясняй по-русски.`)};instBtn();
+ const active=LS.find(l=>l.id===c),st=stepsOf(active),next=st.find(x=>!isOk(active,x))||st[0];
+ app.innerHTML=`<header class="mast"><h1>English <span>Elementary</span></h1><span>Тесты · ${n} / ${LS.length}</span></header>
+ <section class="today"><div><div class="eyebrow">${n===LS.length?'Повторение':'Урок '+c} · ${NM[next]}</div>
+ <h2 lang="en">${esc(active.title)}</h2><p>${esc(active.topic)}</p>
+ <div class="row"><button id="go" class="go">${n===LS.length?'Повторить урок':st.some(x=>isOk(active,x))?'Продолжить':'Начать урок'} →</button><button id="rep">${du?'Повторить сегодня · '+du:'Повторение'}</button></div></div>
+ <div class="summary"><b>Слов в работе и выучено · ${kw} из ${tot}</b>
+ <progress aria-label="Слов в работе и выучено" value="${kw}" max="${tot}"></progress>
+ <span>Изучаю · ${kw-sr}　Знаю твёрдо · ${sr}</span><span>Диктант без ошибок · ${sx} из ${ax}</span>
+ <button id="mistakes">Ошибки во всех уроках · ${er}</button></div></section>
+ <div class="row tools"><button id="vb">Глаголы</button><button id="gt">Урок в ChatGPT</button><button id="in" hidden>Установить приложение</button></div>
+ <details class="transfer"><summary>Прогресс и перенос между устройствами</summary><p class="mut" id="sync"></p>
+ <p>Файл содержит ответы и черновики. Храни его у себя. На другом устройстве загрузи файл, чтобы объединить результаты. Для текстов и повторений сохранится более свежая запись.</p>
+ <div class="row"><button id="export">Скачать прогресс</button><button id="import">Загрузить файл</button><input type="file" id="restore" accept=".json" hidden></div><p role="status" id="status"></p></details>
+
+ <div class="map">${SEC.map((s,i)=>`<section class="line" style="--c:var(--l${i+1})"><h2>${i+1}. ${s} <small>${LS.filter(l=>l.id[0]==i+1&&passed(l.id)).length} / ${LS.filter(l=>l.id[0]==i+1).length}</small></h2><ol>${LS.filter(l=>l.id[0]==i+1).map(l=>`<li><a ${l.id===c&&!passed(c)?'aria-current="step"':''} href="#${hid(l.id)}"><span class="dot ${passed(l.id)?'done':l.id===c?'now':''}">${passed(l.id)?"✓":l.id.slice(2)}</span><span><b>${esc(l.title)}</b><small>${esc(l.topic)}</small></span></a></li>`).join('')}</ol></section>`).join('')}</div>${voicePanel()}`;
+ bindTransfer();$('#mistakes').onclick=()=>location.hash='repeat'; voiceBind();$('#vb').onclick=()=>location.hash='verbs';$('#gt').onclick=()=>{const l=LS.find(x=>x.id===cur());gpt(`Ты мой преподаватель английского, уровень Elementary. Проведи урок ${l.id} «${l.title}», тема: ${l.topic}. Слова: ${words(l.id).map(w=>w[0]).join(', ')||'повторение'}. Порядок: слова, правило простым языком, упражнения, диалог по ролям, разговор. Давай по одному заданию и жди ответа, правильный ответ заранее не показывай, каждую ошибку объясняй по-русски.`)};instBtn();
  $('#go').onclick=()=>location.hash=hid(c);$('#rep').onclick=()=>location.hash='repeat';note()}
 // ---------- lesson
 let L=null;const free=new Set;
@@ -164,7 +267,7 @@ const stepsOf=l=>['W','X','N','R','C','D','H','V','P','E','M','S','T'].filter(s=
 const isOk=(l,s)=>{const p=get(l.id);return s==='W'?Object.keys(p.w).length>=words(l.id).length:s==='X'?dict(l.id).every(i=>p.d['x'+i]):s==='N'?sents(l.id).every(i=>p.d['n'+i]):s==='T'?p.t>=80:s==='V'?l.V.every(vknown)&&(l.id[0]!=='5'||!!p.d.V):s==='M'?!!p.d.H&&!Object.values(p.m).some(m=>!m.ok):!!p.d[s]};
 function lesson(id,s){L=LS.find(l=>l.id===id);run=null;hush();if(VX){pack(id).catch(()=>{});if(sents(id).length)pack('n'+id).catch(()=>{})}const st=stepsOf(L);step=st.includes(s)?s:st.find(x=>!isOk(L,x))||st[0];
  const i=LS.indexOf(L),prev=LS[i-1],lock=prev&&!passed(prev.id)&&!passed(id);
- app.innerHTML=`<div style="--c:${col(id)}"><div class="head"><button id="back">К карте курса</button><h1>${id} ${esc(L.title)}</h1><p class="mut">${esc(L.topic)}</p></div>
+ app.innerHTML=`<div style="--c:${col(id)}"><div class="head"><button id="back">К карте курса</button><h1>${id} ${esc(L.title)}</h1><p class="mut">${esc(L.topic)}</p></div>${lock&&!free.has(id)?'':`<div class="track"><span>Шаг ${st.indexOf(step)+1} из ${st.length} · ${NM[step]}</span><progress aria-label="Завершено этапов" max="${st.length}" value="${st.filter(x=>isOk(L,x)).length}"></progress><span>Готово ${st.filter(x=>isOk(L,x)).length} из ${st.length}</span></div>`}
  <nav class="steps" style="--n:${st.length}" aria-label="Этапы урока">${st.map(x=>`<button data-s="${x}" class="${isOk(L,x)?'ok':''}" ${x===step?'aria-current="step"':''}>${NM[x]}</button>`).join('')}</nav><div class="pick"><select id="sel" aria-label="Этап урока">${st.map((x,j)=>`<option value="${x}" ${x===step?'selected':''}>${j+1} из ${st.length}. ${NM[x]}${isOk(L,x)?' ✓':''}</option>`).join('')}</select></div><div class="body ${step==='W'?'wide':''}" id="body"></div></div>`;
  $('#back').onclick=()=>location.hash='';app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>lesson(id,b.dataset.s));$('#sel').onchange=e=>lesson(id,e.target.value);
  if(lock&&!free.has(id)){$('.steps').hidden=true;$('.steps').style.display='none';$('.pick').style.display='none';$('#body').innerHTML=`<div class="pan stack"><h2>Сначала закончи урок ${prev.id}</h2><p>Курс идёт по порядку: этот урок откроется, когда тест урока ${prev.id} будет сдан на 80%.</p><div class="row act"><button class="go" id="a">К уроку ${cur()}</button><button id="b">Открыть всё равно</button></div></div>`;$('#a').onclick=()=>location.hash=hid(cur());$('#b').onclick=()=>{free.add(id);lesson(id)};return}
@@ -204,14 +307,14 @@ X(b){const w=words(L.id),a=dict(L.id),p=get(L.id),left=a.filter(i=>!p.d['x'+i]),
  b.innerHTML=`<div class="stack"><div class="pan stack"><h2>Правописание: ${a.length-left.length} из ${a.length}</h2><p>Слушаешь слово и пишешь его по буквам. Ошибочные буквы подсвечу, слово попрошу переписать, и оно вернётся ещё раз. Засчитываю только то, что написано верно с первого раза.</p><div class="row act"><button class="go" id="tr">${left.length?`Диктант: ${src.length}`:'Повторить: '+src.length}</button><button id="cg">Диктант в ChatGPT</button><button id="nx">Дальше: ${nextName()}</button></div><p class="mut" id="msg"></p></div></div>`;
  $('#nx').onclick=nextStep;$('#cg').onclick=()=>{$('#msg').textContent=gpt(spellP(L.id,left.length?left:a))};$('#tr').onclick=()=>{const id=L.id;spell(b,id,shuf(src),()=>lesson(id,'X'))}},
 W(b){const w=words(L.id),p=get(L.id),left=w.map((_,i)=>i).filter(i=>!p.w[i]);
- b.innerHTML=`<div class="stack"><p>Посмотри и послушай слова, потом начни тренировку: по-русски видишь, по-английски пишешь. Выучено ${w.length-left.length} из ${w.length}. Выдели любое слово или фразу, и внизу появится кнопка «Спросить ChatGPT».</p><div class="row act"><button class="go" id="tr">${left.length?`Учить слова: ${Math.min(10,left.length)}`:'Повторить: 10'}</button><button id="nx">Дальше: ${nextName()}</button></div>
- <div class="words">${w.map((x,i)=>`<div class="w ${p.w[i]?'k':''}"><div><b>${esc(x[0])}</b><span>${esc(x[1])}</span>${EX[L.id][i]?`<em lang="en">${esc(EX[L.id][i]).replace(/&#91;/g,'[').replace(/&#93;/g,']').replace(/\[(.+?)\]/,'<strong>$1</strong>')}</em><span>${esc(RU[L.id][i])}</span>`:''}</div>${canSay()?`<button class="snd" data-i="${i}" aria-label="Послушать: ${esc(x[0])}">${SND}</button>`:''}</div>`).join('')}</div></div>`;
- b.querySelectorAll('.snd').forEach(s=>s.onclick=()=>say([[spw(w[s.dataset.i][0]),0],...(EX[L.id][s.dataset.i]?[[plain(EX[L.id][s.dataset.i]),0]]:[])]));$('#nx').onclick=nextStep;
+ b.innerHTML=`<div class="stack"><p>Слушай и повторяй вслух. В тренировке напиши перевод по-английски. Пройдено ${w.length-left.length} из ${w.length}. Выдели любое слово или фразу, и внизу появится кнопка «Спросить ChatGPT».</p><div class="row act"><button class="go" id="tr">${left.length?`Учить слова: ${Math.min(10,left.length)}`:'Повторить: 10'}</button><button id="filter" aria-pressed="false" ${!left.length||left.length===w.length?"hidden":""}>Только новые · ${left.length}</button><button id="nx">Дальше: ${nextName()}</button></div>
+ <div class="words">${w.map((x,i)=>`<div class="w ${p.w[i]?'k':''}"><div><b lang="en">${esc(x[0])}</b>${p.w[i]?`<small class="review">${reviewLabel(L.id,i)}</small>`:""}<span>${esc(x[1])}</span>${EX[L.id][i]?`<em lang="en">${esc(EX[L.id][i]).replace(/&#91;/g,'[').replace(/&#93;/g,']').replace(/\[(.+?)\]/,'<strong>$1</strong>')}</em><span>${esc(RU[L.id][i])}</span>`:''}</div>${canSay()?`<button class="snd" data-i="${i}" aria-label="Послушать: ${esc(x[0])}">${SND}</button>`:''}</div>`).join('')}</div></div>`;
+ b.querySelectorAll('.snd').forEach(s=>s.onclick=()=>say([[spw(w[s.dataset.i][0]),0],...(EX[L.id][s.dataset.i]?[[plain(EX[L.id][s.dataset.i]),0]]:[])]));$('#nx').onclick=nextStep;$('#filter').onclick=e=>{const btn=e.currentTarget,on=btn.getAttribute('aria-pressed')!=='true';btn.setAttribute('aria-pressed',String(on));btn.textContent=on?'Все слова · '+w.length:'Только новые · '+left.length;b.querySelectorAll('.w.k').forEach(el=>el.hidden=on)};
  $('#tr').onclick=()=>{const src=left.length?left.slice(0,10):shuf(w.map((_,i)=>i)).slice(0,10);b.classList.remove('wide');start(b,shuf(src).map(i=>L.id+':W:'+i),{done:()=>lesson(L.id,'W'),name:'К словам'})}},
 N(b){const a=sents(L.id),p=get(L.id),left=a.filter(i=>!p.d['n'+i]),src=(left.length?left:shuf(a)).slice(0,10),id=L.id;
  b.innerHTML=`<div class="stack"><div class="pan stack"><h2>Слова в предложениях: ${a.length-left.length} из ${a.length}</h2><p>Каждое слово урока встретится в деле: видишь предложение с пропуском и перевод слова, вписываешь слово по-английски. После ответа услышишь всё предложение.</p><div class="row act"><button class="go" id="tr">${left.length?'Начать: '+src.length:'Повторить: '+src.length}</button><button id="nx">Дальше: ${nextName()}</button></div></div></div>`;
  $('#nx').onclick=nextStep;$('#tr').onclick=()=>start(b,shuf(src).map(i=>id+':N:'+i),{done:()=>lesson(id,'N'),name:'К примерам'})},
-R(b){b.innerHTML=`<div class="stack"><ul class="rule">${L.R.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><button class="go" id="nx">Понятно, дальше: ${nextName()}</button></div>`;$('#nx').onclick=()=>{mark('R');nextStep()}},
+R(b){b.innerHTML=`<div class="stack">${L.id==="1.1"?`<section class="pan stack"><h2>Как выбрать am, is или are?</h2><p>Сначала найди, о ком говоришь.</p><div class="forms"><p>I <b>am</b> at home.<br>I’m at home.</p><p>She <b>is</b> at home.<br>She’s at home.</p><p>We <b>are</b> at home.<br>We’re at home.</p></div><p>Когда называешь профессию или говоришь, кто ты, перед исчисляемым существительным в единственном числе обычно нужен артикль. Слушай первый звук следующего слова.</p><p>I’m <b>a</b> student. He’s <b>an</b> engineer.</p></section>`:""}<ul class="rule">${L.R.map(r=>`<li>${esc(r)}</li>`).join('')}</ul><button class="go" id="nx">Понятно, дальше: ${nextName()}</button></div>`;$('#nx').onclick=()=>{mark('R');nextStep()}},
 C(b){start(b,L.C.map((_,i)=>L.id+':C:'+i),{end:()=>mark('C'),done:nextStep,name:'Дальше: '+nextName()})},
 H(b){start(b,L.H.map((_,i)=>L.id+':H:'+i),{end:()=>mark('H'),done:nextStep,name:'Дальше: '+nextName()})},
 D(b){const pt=L.D.map(d=>{const i=d.indexOf(':');return[d.slice(i+1).trim(),L.G[d.slice(0,i)]]});
@@ -230,12 +333,12 @@ E(b){const p=get(L.id),pr=t=>`Ты преподаватель английско
  $('#ck').onclick=async e=>{const t=tx.value.trim(),btn=e.target;if(!t){tx.focus();return}keep();if(!AI){mark('E');$('#msg').textContent=gpt(pr(t));return}
   btn.disabled=true;$('#msg').textContent='Claude проверяет...';try{const a=await AI(pr(t),{onText:({text})=>{if(f.isConnected){f.hidden=false;f.textContent=text}}});get(id).e={t:tx.value,f:a.text,at:Date.now()};get(id).d.E=1;save(id);if(f.isConnected){f.hidden=false;f.textContent=a.text;$('#msg').textContent='Готово. Исправь текст сам и проверь ещё раз.'}}catch(x){if(btn.isConnected)$('#msg').textContent=why(x)}btn.disabled=false}},
 M(b){const k=Object.keys(get(L.id).m).filter(x=>!get(L.id).m[x].ok);if(!k.length){b.innerHTML=`<div class="pan stack"><h2>Ошибок на повторение нет</h2><p class="mut">Если ошибёшься в словах, упражнениях или тесте, задание появится здесь.</p><button class="go" id="nx">Дальше: ${nextName()}</button></div>`;$('#nx').onclick=nextStep;return}
- b.innerHTML=`<div class="stack"><div class="pan"><h2>Разбор: ${k.length}</h2>${k.map(x=>{const it=item(x),m=get(L.id).m[x];return it?`<div class="wr"><b>${esc(it.q)}</b><p>Твой ответ: ${esc(m.my||'не знаю')}. Правильно: <b>${esc(show(it.a))}</b></p><p class="mut">${esc(it.why)}</p></div>`:''}).join('')}</div><button class="go" id="fx">Исправить ошибки</button></div>`;
+ b.innerHTML=`<div class="stack"><div class="pan"><h2>Разбор: ${k.length}</h2>${k.map(x=>{const it=item(x),m=get(L.id).m[x];return it?`<div class="wr"><b>${esc(it.q)}</b><p>Твой ответ: ${esc(m.my||'не знаю')}. Правильно: <b>${esc(show(it.a))}</b></p><p class="mut">${esc(hint(it,m.my)||it.why)}</p></div>`:''}).join('')}</div><button class="go" id="fx">Исправить ошибки</button></div>`;
  $('#fx').onclick=()=>start(b,k,{done:()=>lesson(L.id,'M'),name:'К разбору'})},
-S(b){const pr=`Проведи со мной разговорную практику по английскому, уровень Elementary. Урок ${L.id} «${L.title}», тема: ${L.topic}.\nЗадания:\n${L.S.map((s,i)=>i+1+'. '+s).join('\n')}\n${words(L.id).length?'Слова урока: '+words(L.id).slice(0,30).map(w=>w[0]).join(', ')+'.\n':''}Говори короткими простыми фразами по-английски, задавай по одному вопросу и жди ответа. Не подсказывай заранее. Каждую ошибку объясни по-русски.`;
+S(b){const pr=`Проведи со мной разговорную практику по английскому, уровень Elementary. Урок ${L.id} «${L.title}», тема: ${L.topic}.\nЗадания:\n${L.S.map((s,i)=>i+1+'. '+s).join('\n')}\n${words(L.id).length?'Слова урока: '+words(L.id).map(w=>w[0]).join(', ')+'.\n':''}Говори короткими простыми фразами по-английски, задавай по одному вопросу и жди ответа. Не подсказывай заранее. Если я прошу повторить или перевести, останься на том же вопросе. Ошибку кратко объясни по-русски и попроси повторить исправленную фразу. В конце дай две фразы для повторения.`;
  const id=L.id,hist=[{role:'user',content:pr+'\nКаждый ответ давай строго в JSON: {"en":"твоя реплика по-английски, 1-2 коротких предложения и один вопрос","fix":"если в моей последней фразе есть ошибка: как правильно и почему, по-русски, иначе пустая строка"}. Мои дальнейшие сообщения это реплики в разговоре. Начни разговор с первого задания.'}];
- b.innerHTML=`<div class="stack"><ul class="rule">${L.S.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><div class="pan stack"><div class="chat" id="ch" aria-live="polite"></div><div id="cs" class="stack"><p>${AI?'Поговори с Claude прямо здесь: он задаёт вопрос голосом, ты отвечаешь, ошибки объясняются по-русски.':'Открой разговор в ChatGPT и включи там голосовой режим: он задаёт вопросы, ты отвечаешь вслух, ошибки объясняет по-русски.'}</p><div class="row act">${AI?'<button class="go" id="bg">Начать разговор</button>':''}<button id="cp" class="${AI?'':'go'}">Разговор в ChatGPT</button></div></div><form id="cf" class="stack" hidden><input id="ci" lang="en" autocomplete="off" spellcheck="false" aria-label="Твой ответ" placeholder="Ответь по-английски"><div class="row act"><button class="go">Ответить</button><button type="button" id="mc" hidden>Говорить</button></div></form><p class="mut" id="msg"></p><textarea id="ta" hidden readonly></textarea></div><button id="nx">Поговорил, дальше: ${nextName()}</button></div>`;
- $('#cp').onclick=()=>{$('#msg').textContent=gpt(pr)};$('#nx').onclick=()=>{mark('S');nextStep()};if(!AI)return;
+ b.innerHTML=`<div class="stack"><div id="warmup"></div><ul class="rule">${L.S.map(s=>`<li>${esc(s)}</li>`).join('')}</ul><div class="pan stack"><div class="chat" id="ch" aria-live="polite"></div><div id="cs" class="stack"><p>${AI?'Поговори с Claude прямо здесь: он задаёт вопрос голосом, ты отвечаешь, ошибки объясняются по-русски.':'Открой разговор в ChatGPT и включи там голосовой режим: он задаёт вопросы, ты отвечаешь вслух, ошибки объясняет по-русски.'}</p><div class="row act">${AI?'<button class="go" id="bg">Начать разговор</button>':''}<button id="cp" class="${AI?'':'go'}">Разговор в ChatGPT</button></div></div><form id="cf" class="stack" hidden><input id="ci" lang="en" autocomplete="off" spellcheck="false" aria-label="Твой ответ" placeholder="Ответь по-английски"><div class="row act"><button class="go">Ответить</button><button type="button" id="mc" hidden>Говорить</button></div></form><p class="mut" id="msg"></p><textarea id="ta" hidden readonly></textarea></div><button id="nx">Поговорил, дальше: ${nextName()}</button></div>`;
+ warmup(L); $('#cp').onclick=()=>{$('#msg').textContent=gpt(pr)};$('#nx').onclick=()=>{mark('S');nextStep()};if(!AI)return;
  const ch=$('#ch'),ci=$('#ci'),msg=$('#msg'),add=(c,t)=>{const p=document.createElement('p');p.className=c;p.textContent=t;ch.append(p);p.scrollIntoView({block:'nearest'})};let wait=false,rec=false;
  const turn=async()=>{wait=true;msg.textContent='Claude отвечает...';try{const r=await AI.json(hist);if(!ch.isConnected)return;const en=String(r&&r.en||'').trim(),fx=String(r&&r.fix||'').trim();if(!en)throw{code:'empty'};if(fx)add('f',fx);add('a',en);hist.push({role:'assistant',content:JSON.stringify({en,fix:fx})});msg.textContent='';say([[en,0]],.9);$('#cs').hidden=true;$('#cf').hidden=false;ci.focus({preventScroll:true})}catch(x){if(ch.isConnected){msg.textContent=why(x);if(hist.length>1&&hist[hist.length-1].role==='user'){ci.value=hist.pop().content;ch.lastChild?.remove()}}}wait=false};
  $('#bg').onclick=()=>{if(!wait)turn()};$('#cf').onsubmit=e=>{e.preventDefault();const v=ci.value.trim();if(!v||wait)return;ci.value='';add('u',v);hist.push({role:'user',content:v});if(hist.length>=8){get(id).d.S=1;save(id)}turn()};
@@ -263,7 +366,7 @@ function start(box,keys,o){const R=run={keys:[...keys],i:0,n:keys.length,seen:ne
    if(y){if(first){R.ok++;if(!o.test||it.word)fixed(it)}if(it.verb&&first&&!o.test){get(it.id).d['v'+it.key.split(':')[2]]=1;save(it.id)}if(it.word&&first&&!o.test){const i=+it.key.split(':')[2];get(it.id).w[i]=1;if(!o.srs&&!get(it.id).r[i])plan(it.id,i,0);save(it.id)}if(it.sent&&first&&!o.srs){get(it.id).d['n'+it.key.split(':')[2]]=1;save(it.id)}}
    else{if(first)R.wrong.push([it,v]);mist(it,v);if(!o.test&&R.keys.filter(k=>k===it.key).length<3)R.keys.push(it.key)}
    if(o.test){R.i++;return draw()}
-   inp.readOnly=true;$('#fb',box).innerHTML=`<div class="fb ${y?'y':'n'}"><b>${y?'Верно':'Неверно. Правильно: '+esc(show(it.a))}</b>${it.sent?`<span lang="en">${esc(it.sent)}</span>`:''}${!y&&v&&it.sent?diff(v,it.a):''}${!y&&v&&(it.word||it.verb)?diff(v,it.verb?it.v.slice(0,3).join(' '):spw(it.a)):''}${it.why?`<span>${esc(it.why)}</span>`:''}</div>`;
+   inp.readOnly=true;$('#fb',box).innerHTML=`<div class="fb ${y?'y':'n'}"><b>${y?'Верно':'Неверно. Правильно: '+esc(show(it.a))}</b>${it.sent?`<span lang="en">${esc(it.sent)}</span>`:''}${!y&&v&&it.sent?diff(v,it.a):''}${!y&&v&&(it.word||it.verb)?diff(v,it.verb?it.v.slice(0,3).join(' '):spw(it.a)):''}${!y&&hint(it,v)?`<span>${esc(hint(it,v))}</span>`:""}${it.why?`<span>${esc(it.why)}</span>`:''}</div>`;
    $('#ac',box).innerHTML=`<button class="go">Дальше</button>${canSay()&&(it.word||it.verb||/:P:/.test(it.key)||it.q.includes('___'))?'<button type="button" id="hr">Послушать</button>':''}${!y&&v&&!it.word&&!it.verb&&!it.sent?'<button type="button" id="gp">Спросить ChatGPT</button>':''}`;
    const gq=$('#gp',box);if(gq)gq.onclick=()=>gpt(`Объясни по-русски, коротко и просто, уровень Elementary. Задание по английскому: «${it.q}». Мой ответ: «${v}». Правильный ответ: «${show(it.a)}». Мой вариант тоже возможен? Если нет, в чём ошибка? Потом дай одно похожее задание и жди ответа.`);
    const q=$('#ai',box);if(q)q.onclick=async()=>{q.disabled=true;q.textContent='Проверяю...';try{const g=await judgeAI(it,v);if(!q.isConnected)return;if(g.ok){const j=R.keys.lastIndexOf(it.key);if(j>R.i)R.keys.splice(j,1);if(first){R.ok++;R.wrong=R.wrong.filter(w=>w[0].key!==it.key)}fixed(it)}$('#fb',box).innerHTML=`<div class="fb ${g.ok?'y':'n'}"><b>${g.ok?'Засчитано':'Всё-таки ошибка. Правильно: '+esc(show(it.a))}</b><span>${esc(g.why)}</span></div>`;q.remove()}catch(x){if(q.isConnected){q.textContent=why(x);}}};
