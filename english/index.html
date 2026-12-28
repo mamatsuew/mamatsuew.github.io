@@ -96,7 +96,7 @@ header.mast>span{margin-left:auto}
 #flip:active{cursor:grabbing}
 #flip[data-swipe]{border-color:var(--cue);box-shadow:inset 0 0 0 2px var(--cue);z-index:1}
 #flip[data-swipe="Знаю →"]{--cue:var(--mint)}
-#flip[data-swipe="← Повторить"]{--cue:#ffb6ac}
+#flip[data-swipe="← Не знаю"]{--cue:#ffb6ac}
 #flip[data-swipe] small:last-child{visibility:hidden}
 #flip[data-swipe]::after{content:attr(data-swipe);position:absolute;bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--cue);color:#14171f;padding:5px 16px;border-radius:20px;font-weight:700;font-size:15px}
 #flip b{font-size:clamp(27px,6vw,46px);line-height:1.15}
@@ -561,8 +561,8 @@ function cards(group){
  const persist=()=>{try{localStorage.setItem(ratingsKey,JSON.stringify(ratings))}catch{$('#storage').textContent='Не удалось сохранить оценки на устройстве.'}};
  box.innerHTML=`<div class="row"><b>${d.pos+1} / ${d.list.length}</b><progress aria-label="Оценено" style="flex:1" value="${d.pos}" max="${d.list.length}"></progress>
  <button aria-label="В избранное" id="star"></button><button aria-label="Послушать" class="snd" id="listen">${SND}</button></div>
- <button id="flip"></button>
- <div class="grades"><button id="hard">← Повторить</button><button id="know">Знаю →</button></div>
+ <button id="flip" aria-keyshortcuts="ArrowUp ArrowDown Space"></button>
+ <div class="grades"><button id="hard" aria-keyshortcuts="ArrowLeft">← Не знаю</button><button id="know" aria-keyshortcuts="ArrowRight">Знаю →</button></div>
  <button id="cardGPT">Разобрать в ChatGPT ↗</button><small id="cardNotice" class="mut" role="status" hidden></small>`;
  const star=()=>{$('#star').textContent=r.star?'★':'☆';$('#star').setAttribute('aria-pressed',!!r.star)};
  star();$('#star').onclick=()=>{r.star=!r.star;star();persist()};
@@ -577,7 +577,7 @@ function cards(group){
   const ru=reverse!==d.back;
   flip.innerHTML=`<small>Урок ${w.id} · ${ru?'Русский':'English'}</small><b lang="${ru?'ru':'en'}">${esc(ru?w.ru:w.en)}</b>
   ${d.back&&w.example?`<span lang="en">${esc(w.example)}</span><span class="mut">${esc(w.translation)}</span>`:''}
-  <small>Нажми для переворота или смахни вбок</small>`;
+  <small>${matchMedia('(pointer: fine)').matches?'Нажми на карточку или ↑ ↓ для переворота':'Нажми для переворота или смахни вбок'}</small>`;
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)flip.animate?.([{transform:'perspective(800px) rotateX(-35deg)',opacity:.5},{transform:'none',opacity:1}],180);
  }
  let drag=null,skipClick=false,leaving=false;
@@ -595,9 +595,11 @@ function cards(group){
    if(hard)d.miss.push(w);
    r.hard=hard;d.pos++;d.back=false;refresh();persist();
   };
-  if(!drag||reduce.matches){finish();return}
+  if(reduce.matches||!flip.animate){finish();return}
+  flip.dataset.swipe=hard?'← Не знаю':'Знаю →';
+  flip.getAnimations().forEach(animation=>animation.cancel());
   const sign=hard?-1:1;
-  flip.animate([{transform:flip.style.transform,opacity:1},
+  flip.animate([{transform:flip.style.transform||'none',opacity:1},
    {transform:'translateX('+sign*flip.offsetWidth+'px) rotate('+sign*12+'deg)',opacity:0}],
    {duration:160,easing:'ease-in',fill:'forwards'}).onfinish=finish;
  }
@@ -613,7 +615,7 @@ function cards(group){
   if(Math.max(Math.abs(x),Math.abs(y))>8)skipClick=true;
   const horizontal=skipClick&&Math.abs(x)>Math.abs(y);
   const ready=horizontal&&Math.abs(x)>=drag.limit;
-  if(ready)flip.dataset.swipe=x<0?'← Повторить':'Знаю →';
+  if(ready)flip.dataset.swipe=x<0?'← Не знаю':'Знаю →';
   else delete flip.dataset.swipe;
   if(horizontal&&!reduce.matches){
    const dx=Math.max(-drag.limit*2,Math.min(drag.limit*2,x));
@@ -638,9 +640,12 @@ function cards(group){
  flip.onpointercancel=flip.onlostpointercapture=resetDrag;
 }
 addEventListener('keydown',e=>{
- if(!$('#flip')||$('dialog[open]')||e.target.matches('select,input,textarea')||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
- const btn={ArrowLeft:'#hard',ArrowRight:'#know',' ':'#flip'}[e.key];
- if(btn&&!(e.key===' '&&e.target.matches('button'))) {e.preventDefault();$(btn).click()}
+ if(!$('#flip')||$('dialog[open]')||e.defaultPrevented||e.isComposing||e.altKey||e.metaKey||e.ctrlKey||e.shiftKey)return;
+ if(e.target.isContentEditable||e.target.matches('select,input,textarea'))return;
+ const btn={ArrowLeft:'#hard',ArrowRight:'#know',ArrowUp:'#flip',ArrowDown:'#flip',' ':'#flip'}[e.key];
+ if(!btn||(e.key===' '&&e.target.matches('button')))return;
+ e.preventDefault();
+ if(!e.repeat)$(btn).click();
 });
 function dictionary(id,w){
  const lesson=LS.find(x=>x.id===id);
