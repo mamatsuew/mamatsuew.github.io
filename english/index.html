@@ -92,7 +92,13 @@ header.mast>span{margin-left:auto}
 .flash,.flash .stack{grid-template-columns:minmax(0,1fr)}.flash{max-width:640px;--c:var(--mint);gap:12px}
 .flash .row button:not(.snd,#star){flex:1;padding:9px}
 #star{color:#ffd871;font-size:24px;padding:4px;width:48px}
-#flip{display:grid;align-content:center;justify-items:center;gap:12px;width:100%;min-height:clamp(215px,37svh,360px);padding:22px;background:linear-gradient(145deg,#283f4d,#222939);border:1px solid #465969;border-radius:22px;touch-action:pan-y;overflow-wrap:anywhere}
+#flip{display:grid;align-content:center;justify-items:center;gap:12px;width:100%;min-height:clamp(215px,37svh,360px);padding:22px;background:linear-gradient(145deg,#283f4d,#222939);border:1px solid #465969;border-radius:22px;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative;cursor:grab;overflow-wrap:anywhere}
+#flip:active{cursor:grabbing}
+#flip[data-swipe]{border-color:var(--cue);box-shadow:inset 0 0 0 2px var(--cue);z-index:1}
+#flip[data-swipe="Знаю →"]{--cue:var(--mint)}
+#flip[data-swipe="← Повторить"]{--cue:#ffb6ac}
+#flip[data-swipe] small:last-child{visibility:hidden}
+#flip[data-swipe]::after{content:attr(data-swipe);position:absolute;bottom:15px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--cue);color:#14171f;padding:5px 16px;border-radius:20px;font-weight:700;font-size:15px}
 #flip b{font-size:clamp(27px,6vw,46px);line-height:1.15}
 #flip small,#topic{color:var(--mint)}
 .grades{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -565,22 +571,65 @@ function cards(group){
   const ru=reverse!==d.back;
   flip.innerHTML=`<small>Урок ${w.id} · ${ru?'Русский':'English'}</small><b lang="${ru?'ru':'en'}">${esc(ru?w.ru:w.en)}</b>
   ${d.back&&w.example?`<span lang="en">${esc(w.example)}</span><span class="mut">${esc(w.translation)}</span>`:''}
-  <small>Нажми, чтобы перевернуть</small>`;
+  <small>Нажми для переворота или смахни вбок</small>`;
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)flip.animate?.([{transform:'perspective(800px) rotateX(-35deg)',opacity:.5},{transform:'none',opacity:1}],180);
  }
- paint();flip.onclick=()=>{d.back=!d.back;paint()};
+ let drag=null,skipClick=false,leaving=false;
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ paint();
+ flip.onclick=e=>{
+  if(leaving||(skipClick&&e.detail))return;
+  d.back=!d.back;paint();
+ };
  function grade(hard){
-  if(hard)d.miss.push(w);
-  r.hard=hard;d.pos++;d.back=false;refresh();persist();
+  if(leaving||!flip.isConnected)return;
+  leaving=true;
+  const finish=()=>{
+   if(!flip.isConnected)return;
+   if(hard)d.miss.push(w);
+   r.hard=hard;d.pos++;d.back=false;refresh();persist();
+  };
+  if(!drag||reduce.matches){finish();return}
+  const sign=hard?-1:1;
+  flip.animate([{transform:flip.style.transform,opacity:1},
+   {transform:'translateX('+sign*flip.offsetWidth+'px) rotate('+sign*12+'deg)',opacity:0}],
+   {duration:160,easing:'ease-in',fill:'forwards'}).onfinish=finish;
  }
  $('#hard').onclick=()=>grade(true);$('#know').onclick=()=>grade(false);
- let start;
- flip.ontouchstart=e=>start=e.touches[0];
- flip.ontouchend=e=>{
-  if(!start)return;
-  const t=e.changedTouches[0],x=t.clientX-start.clientX;
-  if(Math.abs(x)>65&&Math.abs(x)>Math.abs(t.clientY-start.clientY)){e.preventDefault();grade(x<0)}
+ flip.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||leaving)return;
+  skipClick=false;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,limit:Math.min(96,flip.offsetWidth*.21)};
+  flip.setPointerCapture(e.pointerId);
  };
+ function move(e){
+  const x=e.clientX-drag.x,y=e.clientY-drag.y;
+  if(Math.max(Math.abs(x),Math.abs(y))>8)skipClick=true;
+  const horizontal=skipClick&&Math.abs(x)>Math.abs(y);
+  const ready=horizontal&&Math.abs(x)>=drag.limit;
+  if(ready)flip.dataset.swipe=x<0?'← Повторить':'Знаю →';
+  else delete flip.dataset.swipe;
+  if(horizontal&&!reduce.matches){
+   const dx=Math.max(-drag.limit*2,Math.min(drag.limit*2,x));
+   flip.style.transform='translateX('+dx+'px) rotate('+dx/drag.limit*5+'deg)';
+  }else flip.style.transform='';
+  return ready;
+ }
+ flip.onpointermove=e=>{if(drag?.id===e.pointerId&&!leaving)move(e)};
+ function resetDrag(e){
+  if(drag?.id!==e.pointerId||leaving)return;
+  drag=null;
+  delete flip.dataset.swipe;
+  if(flip.style.transform&&!reduce.matches)
+   flip.animate([{transform:flip.style.transform},{transform:'none'}],145);
+  flip.style.transform='';
+ }
+ flip.onpointerup=e=>{
+  if(drag?.id!==e.pointerId||leaving)return;
+  if(move(e))grade(e.clientX<drag.x);
+  else resetDrag(e);
+ };
+ flip.onpointercancel=flip.onlostpointercapture=resetDrag;
 }
 addEventListener('keydown',e=>{
  if(!$('#flip')||$('dialog[open]')||e.target.matches('select,input,textarea')||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return;
