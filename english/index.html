@@ -68,8 +68,20 @@ h3{font-size:16px;font-weight:700}.vo.two{grid-template-columns:repeat(2,minmax(
 .today h2{font-size:clamp(28px,4vw,48px);letter-spacing:-.035em;margin:8px 0}
 .today .row,.transfer .row{margin-top:18px}
 button.go{background:var(--mint);color:#102d28}
-.summary{display:grid;gap:9px}.summary b,.transfer summary{color:var(--ink)}progress{width:100%;height:10px;accent-color:var(--mint)}
-.tools{margin:16px 0}.transfer{margin-bottom:26px}.transfer summary{cursor:pointer;padding:9px 0}.transfer p{margin:6px 0}
+.summary{display:grid;gap:9px}.summary b{color:var(--ink)}progress{width:100%;height:10px;accent-color:var(--mint)}
+.tools{margin:16px 0}
+#progressButton{background:transparent;padding:0;width:48px;flex:none;color:var(--mint)}
+#progressButton svg{display:block;width:48px;height:48px}
+#progressButton:hover polygon{fill:#345654}
+header.mast>span{margin-left:auto}
+@media(max-width:440px){header.mast{display:grid;grid-template-columns:1fr 48px;gap:4px}header.mast>span{margin:0}#progressButton{grid-column:2;grid-row:1/3}}
+.transfer{width:min(490px,94vw);max-height:90dvh;padding:22px;border:1px solid #49566b;background:var(--pan);border-radius:20px;font-size:16px}
+.transfer::backdrop{background:#070910be}
+.transfer h2,.transfer button{color:var(--ink)}
+.transfer .mast{margin:0 0 16px}
+.transfer .row button{flex:1 1 175px}
+.transfer #sync,.transfer #status{color:var(--mint)}
+.transfer p{margin:6px 0}
 .line{border:1px solid #303746;border-radius:20px;padding:12px;background:#1a1e28;align-self:start}
 .line h2{display:flex;align-items:center;justify-content:space-between;gap:8px;background:transparent;color:var(--c);padding:8px 4px}.line h2 small{white-space:nowrap}
 .line a{height:auto;padding:9px 4px 9px 0}.line a[aria-current]{background:#293746}.line a::before{width:3px;left:15px}.line small{margin-top:4px}
@@ -235,6 +247,9 @@ function combineProgress(data){
  return result
 }
 function bindTransfer(){
+ const dialog=$('#transfer')
+ $('#progressButton').onclick=()=>dialog.showModal()
+ $('#closeTransfer').onclick=()=>dialog.close()
  const file=$('#restore'),status=$('#status')
  $('#export').onclick=()=>{
   const a=document.createElement('a')
@@ -255,7 +270,7 @@ function bindTransfer(){
    localStorage.setItem(KEY,JSON.stringify(merged))
    P=merged
    Object.keys(data.lessons).forEach(id=>dirty.add(id));flush()
-   home();$('.transfer').open=true;$('#status').textContent='Прогресс объединён и сохранён.'
+   dialog.close();home();$('#progressButton').click();$('#status').textContent='Прогресс объединён и сохранён.'
   }catch{status.textContent='Не удалось загрузить прогресс. Проверь файл курса и свободное место в браузере.'}
  }
 }
@@ -658,7 +673,11 @@ function tutor(id,w){
 
 function home(){run=null;const c=cur(),n=LS.filter(l=>passed(l.id)).length,kw=LS.reduce((s,l)=>s+Object.keys(get(l.id).w).length,0),er=open_().length,du=dueW().length,sr=allW().filter(([id,i])=>card(id,i)[0]>=5).length,ax=LS.reduce((s,l)=>s+dict(l.id).length,0),sx=LS.reduce((s,l)=>s+dict(l.id).filter(i=>get(l.id).d['x'+i]).length,0),tot=Object.values(WS).reduce((s,w)=>s+w.length,0);
  const active=LS.find(l=>l.id===c),st=stepsOf(active),next=st.find(x=>!isOk(active,x))||st[0];
- app.innerHTML=`<header class="mast"><h1>English <span>Elementary</span></h1><span>Тесты · ${n} / ${LS.length}</span></header>
+ app.innerHTML=`<header class="mast"><h1>English <span>Elementary</span></h1><span>Тесты · ${n} / ${LS.length}</span>
+ <button id="progressButton" aria-haspopup="dialog" aria-controls="transfer" aria-label="Прогресс и перенос между устройствами" title="Прогресс и перенос между устройствами">
+ <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+ <polygon points="24,2 43,13 43,35 24,46 5,35 5,13" fill="#243d40" stroke-width="1.5"/>
+ <path d="M15 20h18l-5-5m5 13H15l5 5"/></svg></button></header>
  <section class="today"><div><div class="eyebrow">${n===LS.length?'Повторение':'Урок '+c} · ${tracks[c]?meter(c).pc+"% · План":NM[next]}</div>
  <h2 lang="en">${esc(active.title)}</h2><p>${esc(active.topic)}</p>
  <div class="row"><button id="go" class="go">${n===LS.length?'Повторить урок':(tracks[c]?meter(c).done||pending(c).length:st.some(x=>isOk(active,x)))?'Продолжить':'Начать урок'} →</button><button id="rep">${du?'Повторить сегодня · '+du:'Повторение'}</button></div></div>
@@ -667,9 +686,9 @@ function home(){run=null;const c=cur(),n=LS.filter(l=>passed(l.id)).length,kw=LS
  <span>Изучаю · ${kw-sr}　Знаю твёрдо · ${sr}</span><span>Диктант без ошибок · ${sx} из ${ax}</span>
  <button id="mistakes" ${!er?"disabled":""}>Ошибки во всех уроках · ${er}</button></div></section>
  <div class="row tools"><button id="cards">Карточки</button><button id="helper">Чат с ИИ</button><button id="vb">Глаголы</button><button id="gt">Урок в ChatGPT</button><button id="in" hidden>Установить приложение</button></div>
- <details class="transfer"><summary>Прогресс и перенос между устройствами</summary><p class="mut" id="sync"></p>
+ <dialog id="transfer" class="transfer" aria-labelledby="transferTitle"><div class="mast"><h2 id="transferTitle">Прогресс и перенос между устройствами</h2><button id="closeTransfer" aria-label="Закрыть">✕</button></div><p class="mut" id="sync"></p>
  <p>Файл содержит ответы и черновики. Храни его у себя. На другом устройстве загрузи файл, чтобы объединить результаты. Для текстов и повторений сохранится более свежая запись.</p>
- <div class="row"><button id="export">Скачать прогресс</button><button id="import">Загрузить файл</button><input type="file" id="restore" accept=".json" hidden></div><p role="status" id="status"></p></details>
+ <div class="row"><button id="export">Скачать прогресс</button><button id="import">Загрузить файл</button><input type="file" id="restore" accept=".json" hidden></div><p role="status" id="status"></p></dialog>
 
  <div class="map">${SEC.map((s,i)=>`<section class="line" style="--c:var(--l${i+1})"><h2>${i+1}. ${s} <small>${LS.filter(l=>l.id[0]==i+1&&passed(l.id)).length} / ${LS.filter(l=>l.id[0]==i+1).length}</small></h2><ol>${LS.filter(l=>l.id[0]==i+1).map(l=>`<li><a ${l.id===c&&!passed(c)?'aria-current="step"':''} href="#${hid(l.id)}"><span class="dot ${passed(l.id)?'done':l.id===c?'now':''}">${passed(l.id)?"✓":l.id.slice(2)}</span><span><b>${esc(l.title)}${tracks[l.id]?" · "+meter(l.id).pc+"%":""}</b><small>${esc(l.topic)}</small></span></a></li>`).join('')}</ol></section>`).join('')}</div>${voicePanel()}`;
  bindTransfer();$('#cards').onclick=()=>location.hash='cards-'+c;$('#helper').onclick=()=>tutor(c);$('#mistakes').onclick=()=>location.hash='mistakes'; voiceBind();$('#vb').onclick=()=>location.hash='verbs';$('#gt').onclick=()=>{const l=LS.find(x=>x.id===cur());gpt(`Ты мой преподаватель английского, уровень Elementary. Проведи урок ${l.id} «${l.title}», тема: ${l.topic}. Слова: ${words(l.id).map(w=>w[0]).join(', ')||'повторение'}. Порядок: слова, правило простым языком, упражнения, диалог по ролям, разговор. Давай по одному заданию и жди ответа, правильный ответ заранее не показывай, каждую ошибку объясняй по-русски.`)};instBtn();
@@ -820,7 +839,7 @@ let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e
 async function desk(d){DK=d;if(d.app&&d.app.dock){try{const b=await(await fetch('flag.png')).blob();const u=await new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});await d.app.dock.setIcon(u)}catch(e){console.error(e)}
   try{await d.window.setOptions({width:1280,height:860,minWidth:380,minHeight:560,backgroundColor:'#1d1b20'})}catch(e){}}
  try{if(d.install)inst=d.fs?'':await d.install.state()}catch(e){}instBtn()}
-fetch('voice/index.json').then(r=>r.ok?r.json():null).then(v=>{if(v){VX=v;if(!run&&LS.length&&!deck)route()}}).catch(()=>{});
+fetch('voice/index.json').then(r=>r.ok?r.json():null).then(v=>{if(v){VX=v;if(!run&&LS.length&&!deck&&!$('dialog[open]'))route()}}).catch(()=>{});
 function caps(){const u=n=>{try{return Promise.resolve(window.claude?.use?.(n)).catch(()=>null)}catch(e){return Promise.resolve(null)}},again=()=>{if(run)return;if(!location.hash)home();else if(location.hash==='#voices')voices();else if(L&&'WVSED'.includes(step)&&$('#body')&&!$('#cf:not([hidden])')&&!($('#tx')&&$('#tx').value))lesson(L.id,step)};
  u('tts').then(t=>{if(t){TT=t;again()}});u('sample').then(t=>{if(t){AI=t;again()}});u('desktop').then(d=>{if(d)desk(d)});u('dictation').then(d=>{if(d){DI=d;d.onPartial(e=>mic.p(e.text));d.onFinal(e=>mic.f(e.text));d.onState(e=>mic.s(e.state));again()}})}
 function route(){hush();const h=location.hash.slice(1),m=/^l-(\d)-(\d)$/.exec(h);scrollTo(0,0);if(h.startsWith('cards-'))return cards(h.slice(6));deck=null;if(m&&LS.some(l=>l.id===m[1]+'.'+m[2]))lesson(m[1]+'.'+m[2]);else if(h==='mistakes'){repeat();const btn=$('#er');if(btn){btn.scrollIntoView({block:'center'});btn.focus()}}else if(h==='repeat')repeat();else if(h==='verbs')verbs();else if(h==='voices')voices();else home()}
