@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8"><title>English Elementary</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="English"><meta name="theme-color" content="#14171f">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png?v=2"><link rel="icon" href="icon-192.png?v=2">
 <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--bg:#1d1b20;--pan:#2a272f;--pan2:#37333e;--ink:#f5f1f7;--mut:#b9b2c0;--ok:#6fcf97;--no:#ff8f86;--l1:#e5544b;--l2:#4f8fe8;--l3:#e6b93c;--l4:#4bae74;--l5:#a67be0;--l6:#e08bb5;--c:var(--l1)}
@@ -873,7 +873,7 @@ function verbs(){run=null;L=null;const all=VB.map((_,i)=>i),n=all.filter(vknown)
 function instBtn(){const b=$('#in');if(b&&bip){b.hidden=false;b.onclick=()=>{bip.prompt();b.hidden=true};return}if(!b||!DK)return;b.hidden=!(inst==='available'||inst==='installed'&&DK.install.open);b.textContent=inst==='installed'?'Открыть приложение':'Установить приложение';
  b.onclick=()=>DK.install[inst==='installed'?'open':'request']().then(s=>{if(s==='installed'){inst=s;instBtn()}else if(s==='failed'||s==='unavailable'){b.textContent='Не получилось, попробуй ещё раз'}}).catch(()=>{b.textContent='Не получилось, попробуй ещё раз'})}
 let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;const b=$('#in');if(b){b.hidden=false;b.onclick=()=>{bip.prompt();b.hidden=true}}});
-async function desk(d){DK=d;if(d.app&&d.app.dock){try{const b=await(await fetch('flag.png')).blob();const u=await new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});await d.app.dock.setIcon(u)}catch(e){console.error(e)}
+async function desk(d){DK=d;if(d.app&&d.app.dock){try{const b=await(await fetch('icon-512.png?v=2')).blob();const u=await new Promise((ok,no)=>{const f=new FileReader;f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});await d.app.dock.setIcon(u)}catch(e){console.error(e)}
   try{await d.window.setOptions({width:1280,height:860,minWidth:380,minHeight:560,backgroundColor:'#1d1b20'})}catch(e){}}
  try{if(d.install)inst=d.fs?'':await d.install.state()}catch(e){}instBtn()}
 fetch('voice/index.json').then(r=>r.ok?r.json():null).then(v=>{if(v){VX=v;if(!run&&LS.length&&!deck&&!$('dialog[open]'))route()}}).catch(()=>{});
