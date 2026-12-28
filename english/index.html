@@ -558,7 +558,7 @@ function cards(group){
   return;
  }
  const r=ratings[w.key]||={};
- const persist=()=>{try{localStorage.setItem(ratingsKey,JSON.stringify(ratings))}catch{$('#storage').textContent='Не удалось сохранить оценки на устройстве.'}};
+ const persist=()=>{try{localStorage.setItem(ratingsKey,JSON.stringify(ratings));return true}catch{$('#storage').textContent='Не удалось сохранить оценки на устройстве.'}};
  box.innerHTML=`<div class="row"><b>${d.pos+1} / ${d.list.length}</b><progress aria-label="Оценено" style="flex:1" value="${d.pos}" max="${d.list.length}"></progress>
  <button aria-label="В избранное" id="star"></button><button aria-label="Послушать" class="snd" id="listen">${SND}</button></div>
  <button id="flip" aria-keyshortcuts="ArrowUp ArrowDown Space"></button>
@@ -590,18 +590,25 @@ function cards(group){
  function grade(hard){
   if(leaving||!flip.isConnected)return;
   leaving=true;
+  if(hard)d.miss.push(w);
+  r.hard=hard;d.pos++;d.back=false;
+  // Save before the animation so a reload cannot lose the grade.
+  const saved=persist();
   const finish=()=>{
    if(!flip.isConnected)return;
-   if(hard)d.miss.push(w);
-   r.hard=hard;d.pos++;d.back=false;refresh();persist();
+   refresh();
+   if(!saved)$('#storage').textContent='Не удалось сохранить оценки на устройстве.';
   };
+  // Links and actions still refer to the outgoing word until refresh().
+  app.querySelectorAll('.flash button, .flash select').forEach(el=>el.disabled=true);
   if(reduce.matches||!flip.animate){finish();return}
   flip.dataset.swipe=hard?'← Не знаю':'Знаю →';
   flip.getAnimations().forEach(animation=>animation.cancel());
   const sign=hard?-1:1;
-  flip.animate([{transform:flip.style.transform||'none',opacity:1},
+  const exit=flip.animate([{transform:flip.style.transform||'none',opacity:1},
    {transform:'translateX('+sign*flip.offsetWidth+'px) rotate('+sign*12+'deg)',opacity:0}],
-   {duration:160,easing:'ease-in',fill:'forwards'}).onfinish=finish;
+   {duration:160,easing:'ease-in',fill:'forwards'});
+  exit.onfinish=exit.oncancel=finish;
  }
  $('#hard').onclick=()=>grade(true);$('#know').onclick=()=>grade(false);
  flip.onpointerdown=e=>{
