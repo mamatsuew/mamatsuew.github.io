@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b2a86">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Инвестиционный план</title>
+<style>
+/* Три темы. Те же цвета верха (--brand) записаны в mac/main.swift для полосы окна */
+:root{
+  color-scheme:light;
+  --brand:#1b2a86;--brand-deep:#142069;--brand-soft:#c9d1f5;--red:#cc2d25;--hero-ink:#f0f2fb;--logo:none;
+  --bg:#d5dbeb;--panel:#edf0f8;--field:#dde3f1;--ink:#141b40;--muted:#4b5476;--line:#c3cbe0;--wash:#d3daec;
+  --own:#3d52c6;--profit:#c8392f;--accent:#2a3da8;
+  --btn:#1b2a86;--btn-hover:#142069;--chip:#edf0f8;--chip-ink:#1b2a86;--pick:#1b2a86;--pick-ink:#fff;
+}
+[data-theme=blue]{
+  color-scheme:dark;
+  --brand:#18225c;--brand-deep:#101842;--brand-soft:#b4bee6;--hero-ink:#e9edf8;
+  --bg:#0f1428;--panel:#1a2140;--field:#252e54;--ink:#e6eaf8;--muted:#9da8cc;--line:#303a64;--wash:#2c3662;
+  --own:#4f69d6;--profit:#cf4a40;--accent:#7f95ee;
+  --btn:#3a4fb4;--btn-hover:#4259c4;--chip:#34438f;--chip-ink:#e6eaf8;--pick:#7f95ee;--pick-ink:#0f1428;
+}
+[data-theme=green]{
+  color-scheme:dark;
+  --brand:#123a29;--brand-deep:#0b271b;--brand-soft:#abcab7;--red:#c29036;--hero-ink:#e8f0ea;--logo:brightness(0) invert(.92);
+  --bg:#111814;--panel:#1b2620;--field:#26342c;--ink:#e8f0ea;--muted:#a3b4a9;--line:#304038;--wash:#2c3c33;
+  --own:#c29036;--profit:#268550;--accent:#d3a044;
+  --btn:#24704a;--btn-hover:#2b8257;--chip:#2a6147;--chip-ink:#e8f0ea;--pick:#d3a044;--pick-ink:#111814;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--brand);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+h2,p{margin:0}
+h2{font-size:20px;font-weight:700}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* Шапка: компания, страницы, размер */
+.head{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;width:100%;max-width:1136px;margin-inline:auto;padding:14px 28px 10px;color:#fff;position:relative;z-index:7}
+.brand img{filter:var(--logo);display:block;height:58px;width:auto}
+.tabs{display:flex;gap:30px}
+.tabs button{border:0;background:none;height:44px;padding:0 2px;font-size:17px;font-weight:600;color:var(--brand-soft);box-shadow:inset 0 0 0 var(--red)}
+.tabs button:hover{color:#fff}
+.tabs button[aria-current=page]{color:#fff;box-shadow:inset 0 -5px 0 var(--red)}
+.tools{justify-self:end;display:flex;gap:6px;position:relative}
+.size{display:flex;gap:6px}
+#theme{display:grid;place-items:center;padding:0}
+#theme i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 2px var(--hero-ink);background:linear-gradient(var(--a) 50%,var(--b) 50%)}
+#theme,.size button{border:0;background:var(--brand-deep);color:var(--brand-soft);border-radius:8px;height:38px;width:44px;font-weight:650}
+#theme:hover,.size button:hover{color:#fff}
+.head :focus-visible,.hero :focus-visible{outline-color:#fff}
+
+.page{display:none;flex:1;min-height:0;overflow:hidden auto;padding:18px 28px 36px;background:var(--bg);isolation:isolate}
+.page>*{width:100%;max-width:1080px;margin-inline:auto}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:0 24px;align-items:start}
+.split.even{grid-template-columns:repeat(2,minmax(0,1fr))}
+.answer,.boxes{display:contents}
+[data-page=overview] #p-overview,[data-page=paid] #p-paid,[data-page=goal] #p-goal{display:block}
+[data-page=table] #p-table{display:flex;flex-direction:column}
+
+/* Поля */
+.val{display:flex;align-items:center;background:var(--field);border:1.5px solid transparent;border-radius:10px;height:52px;padding:0 18px}
+.val:hover{border-color:var(--line)}
+.val:focus-within{border-color:var(--accent)}
+.val input{border:0;background:none;outline:0;width:100%;min-width:0;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums;padding:0}
+.val i{font-style:normal;color:var(--muted);margin-left:8px;font-size:18px;white-space:nowrap}
+select{-webkit-appearance:none;appearance:none;background:var(--field);border:1.5px solid transparent;border-radius:10px;height:52px;padding:0 14px;font-weight:600;min-width:0;width:100%}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238b96c4' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:28px}
+select:hover{border-color:var(--line)}
+.btn{border:0;background:var(--btn);color:#fff;border-radius:10px;height:46px;padding:0 20px;font-weight:650;white-space:nowrap}
+.btn:hover{background:var(--btn-hover)}
+
+/* Расчёт: условия */
+.side{display:grid;gap:18px}
+.side label,.side .name{display:block;color:var(--muted);font-weight:550;margin-bottom:7px}
+.flip{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.side .flip label{margin:0;color:var(--ink);line-height:1.3}
+.link{width:100%;gap:12px;text-align:left;justify-content:space-between}.link b{font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}.link span{color:var(--muted);text-decoration:underline;text-underline-offset:3px}.link:hover span{color:var(--ink)}
+.often{display:flex;flex-wrap:wrap;gap:8px}.often .val{flex:1 1 122px;width:auto}.often select{flex:1 1 150px;width:auto}
+.side .often .val{padding:0 9px 0 12px}.often .val i{margin-left:4px}.side .often .val input{font-size:18px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:calc(100% - 12px);height:24px;background:none;margin:6px 6px 0;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--accent) var(--p,0%),var(--line) var(--p,0%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;margin-top:-8px;box-shadow:0 1px 5px #0a103059,0 0 0 1px #0a10301a}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff}
+.switch{-webkit-appearance:none;appearance:none;width:50px;height:30px;border-radius:15px;background:var(--line);position:relative;flex:none;margin:0;cursor:pointer;transition:background .15s}
+.switch::before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .15s}
+.switch:checked{background:var(--accent)}
+.switch:checked::before{transform:translateX(20px)}
+summary{cursor:pointer;color:var(--muted);font-weight:550}
+summary:hover{color:var(--ink)}
+.inner{display:grid;gap:18px;margin-top:18px}
+.more{font-size:15px;margin-top:-10px}
+.more:empty,details[open]+.more{display:none}
+.linkbtn{justify-self:start;background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--ink)}
+
+/* Синий верх с ответом: тянется на всю ширину окна и заходит под карточки */
+.hero,.bar{position:relative;z-index:0;background:var(--brand);box-shadow:0 0 0 100vmax var(--brand);clip-path:inset(-100vmax -100vmax -64px)}
+.hero{grid-column:1/-1;order:-1;color:var(--hero-ink);text-align:center;padding:6px 0 28px}
+.hero p{text-wrap:balance;font-size:18px;color:var(--brand-soft)}
+.amount{font-size:clamp(44px,7vw,82px);line-height:1.1;font-weight:750;letter-spacing:-.03em;overflow-wrap:anywhere}
+.side,.under,.box,.tablewrap{position:relative;z-index:1;background:var(--panel);border-radius:14px;box-shadow:0 5px 22px #10173f17}
+.box:has(.cal){z-index:2}
+.side{padding:24px 26px}
+.under{padding:26px 28px 20px}
+.parts{display:flex;flex-wrap:wrap;gap:8px 40px;margin-bottom:20px}
+.parts>div{font-size:15px;color:var(--muted)}
+.parts b{display:block;font-size:21px;font-weight:700;color:var(--ink);padding-left:20px}
+.key::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;background:var(--c)}
+.chart{position:relative;height:222px;touch-action:pan-y}
+.chart svg{display:block;position:absolute;inset:0;width:100%;height:100%;overflow:visible;border-radius:4px}
+.chart text{font-size:13px;fill:var(--muted);font-variant-numeric:tabular-nums}
+.tip{position:absolute;top:0;left:0;pointer-events:none;background:var(--field);border-radius:14px;padding:11px 15px;font-size:14px;box-shadow:0 8px 26px #0a103040;white-space:nowrap}
+.tip div{display:flex;align-items:center;gap:7px;color:var(--muted);margin-top:3px}
+.tip div b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.tip div i{width:12px;height:4px;border-radius:2px;background:var(--c,transparent);flex:none}
+.tip .when{color:var(--ink);font-weight:650;margin:0 0 4px}
+.note{font-size:15px;color:var(--muted);max-width:60ch}
+
+/* Мои деньги и цели */
+.box{padding:26px 28px 28px}
+.box h2{margin-bottom:16px}
+@media(min-width:761px){#copyBox{grid-column:1/-1;margin-top:24px}}
+.paid{display:grid;gap:10px;margin-bottom:18px}
+.paid>div{display:grid;grid-template-columns:minmax(182px,1fr) minmax(0,1.25fr) 34px;gap:10px;align-items:center}
+.paid .val{padding:0 14px}.paid .val input{font-size:19px;text-align:right}
+.paid .del{border:0;background:none;color:var(--muted);height:46px;border-radius:12px;font-size:22px;line-height:1;padding:0}
+.paid .del:hover{background:var(--wash);color:var(--ink)}
+.when-cell{position:relative;min-width:0}
+.date{width:100%;background:var(--field);border:1.5px solid transparent;border-radius:10px;height:52px;padding:0 14px;text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.date:hover{border-color:var(--line)}
+.cal{position:absolute;top:58px;left:0;z-index:6;width:330px;background:var(--panel);border:1.5px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 14px 44px #0a103066}
+.cal{scroll-margin:14px}
+.cal header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:18px}
+.cal header b{font-weight:700}.cal header b::first-letter{text-transform:uppercase}
+.cal button{border:0;background:none;border-radius:12px;height:41px;padding:0;font-size:17px;font-variant-numeric:tabular-nums}
+.cal header button{width:44px;font-size:26px;line-height:1}
+.cal button:hover:not(:disabled){background:var(--wash)}
+.cal button:disabled{color:var(--muted);opacity:.45;cursor:default}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.days span{font-size:13px;color:var(--muted);line-height:26px}
+.cal .today{box-shadow:inset 0 0 0 1.5px var(--muted)}
+.cal [aria-pressed=true],.cal [aria-pressed=true]:hover:not(:disabled){background:var(--pick);color:var(--pick-ink);font-weight:700}
+.total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;font-size:18px}
+.reports{display:grid;gap:10px;margin:14px 0 18px}
+.reports>div{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center}
+.reports .cols{color:var(--muted);font-size:15px;margin-bottom:-4px}
+.reports .val{padding:0 12px}.reports .val input{font-size:17.5px;text-align:right}
+.reports input::placeholder{color:var(--muted);font-weight:500;font-size:15px;opacity:1}
+.reports b,.reports small{display:block;line-height:1.3}.reports b{font-weight:600}.reports small{white-space:nowrap;font-size:14.5px;color:var(--muted)}
+#moreReports{margin:-6px 0 18px}
+#morePaid{margin:0 0 14px}.paid .val input.long{font-size:.86em;letter-spacing:-.02em}#takePaid{margin:-4px 0 18px}
+.boxes .linkbtn{align-self:flex-start}.hero .linkbtn{color:var(--hero-ink);margin-top:8px}
+.hero .amount{margin:0 0 8px}
+.hero #factGain{color:inherit}
+.hero .note{font-size:16px;margin-top:6px;max-width:none}
+
+.ask{display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-size:19px;font-weight:600}
+.ask .val{width:212px;max-width:100%;padding:0 14px}.ask .val.short{width:124px;padding:0 18px}
+/* Карточки в ряду одной высоты, итоговые строки взносов и отчётов — на одном уровне */
+.boxes .box{align-self:stretch;display:flex;flex-direction:column}.boxes .total{margin-top:auto;min-height:46px}
+/* Фраза переносится только целиком */
+.line{display:block}.line>span{display:inline-block}
+.verdict{font-size:32px;font-weight:750;letter-spacing:-.02em;line-height:1.15;margin:14px 0 6px;text-wrap:balance}
+.meter{height:10px;border-radius:5px;background:var(--field);overflow:hidden;margin:16px 0 8px}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:5px}
+.box .note{font-size:16px}
+
+@media(min-width:700px) and (max-width:855px){.ask label{font-size:16px;letter-spacing:-.01em}}
+/* Таблица */
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:6px 0 20px;flex:none}
+.seg{display:inline-flex;background:var(--brand-deep);border-radius:11px;padding:4px}
+.seg button{border:0;background:none;border-radius:8px;height:38px;padding:0 18px;color:var(--brand-soft);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--chip);color:var(--chip-ink)}
+.bar .btn{background:var(--chip);color:var(--chip-ink)}
+.bar .btn:hover{filter:brightness(1.08)}
+.tablewrap{overflow:auto;min-height:0;padding:0 26px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:13px 0 13px 16px;white-space:nowrap;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+tbody tr:last-child td{border-bottom:0}
+th{position:sticky;top:0;background:var(--panel);font-weight:550;color:var(--muted)}
+td:last-child{font-weight:700}
+td small{display:block;font-size:13px;font-weight:400;color:var(--muted);line-height:1.3}
+td.plan{color:var(--muted)}
+.legend{color:var(--brand-soft);font-size:15px;margin-left:auto}
+
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:16px;padding:13px 20px;display:flex;gap:16px;align-items:center;z-index:9;width:max-content;max-width:92vw}
+.toast button{background:none;border:0;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:0}
+
+@media(max-width:1040px){.paid>div{grid-template-columns:minmax(158px,1fr) minmax(0,1.25fr) 26px;gap:8px}.date{padding:0 10px;font-size:15px}}
+@media(max-width:960px){.verdict{font-size:26px}.head{grid-template-columns:auto 1fr auto}.brand img{height:46px}.tabs{justify-self:center;gap:20px}.tabs button{font-size:16px}.split{gap:0 18px}.side{padding:20px}.box{padding:22px 20px}.paid{gap:8px}.paid>div{grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) 22px;gap:5px}.paid .val,.date{padding:0 8px}.paid .val i{margin-left:5px;font-size:16px}.date{font-size:14.5px;letter-spacing:-.01em}.paid .val input{font-size:17px}.reports>div{gap:6px;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr)}.reports small{font-size:13px;letter-spacing:-.01em}.reports .val{padding:0 7px}.reports .val input{font-size:15px;letter-spacing:-.01em}.link b{font-size:19px}.reports input::placeholder{font-size:14px}}
+@media(max-width:760px){
+  html,body{height:auto}
+  body{display:block;background:var(--bg);padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+  .head{position:sticky;top:0;display:flex;justify-content:space-between;background:var(--brand);padding:calc(14px + env(safe-area-inset-top)) 16px 4px}
+  .tabs{position:fixed;left:0;right:0;bottom:0;justify-self:stretch;width:100%;z-index:8;gap:2px;background:var(--brand);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+  .tabs button{flex:1 1 auto;min-width:0;height:48px;padding:0;font-size:14px;white-space:nowrap}
+  .page{overflow:clip;padding:14px 14px 24px}
+  .split,.split.even{grid-template-columns:minmax(0,1fr);gap:16px}
+  .hero{padding:4px 0 10px}
+  .amount{font-size:min(54px,13.4vw)}.verdict{font-size:min(27px,6.8vw)}
+  .under{padding:22px 16px 16px}.box{padding:22px 18px}.box .note{font-size:15.5px}.hero p{font-size:17px}
+  .ask{gap:9px;font-size:17px}.ask .val{padding:0 13px}.total{font-size:16px;gap:8px}.total .btn{padding:0 14px}.reports .cols{font-size:14px}.ask .val input{font-size:19px}
+  .chart{height:206px}
+  .tablewrap{padding:0 12px}table{font-size:12.5px;letter-spacing:-.01em}th,td{padding-left:9px}td span{display:none}th:nth-child(2),td:nth-child(2){display:none}td small{font-size:11.5px;white-space:normal}.legend{order:3;width:100%;margin:0;text-align:center}th span{display:none}th{font-size:12px}
+  .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
+}
+/* Телефон: мельче и плотнее. В полях не меньше 16px — иначе iPhone сам приближает страницу при нажатии */
+@media(max-width:760px){
+  /* Шапка закреплена: иначе iPhone размывает её, когда она уезжает под часы. Поля и календарь не прячутся под шапку и вкладки */
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding:calc(54px + env(safe-area-inset-top)) 0 calc(58px + env(safe-area-inset-bottom))}
+  body{font-size:15px;padding-bottom:calc(58px + env(safe-area-inset-bottom))}
+  .head{padding:calc(8px + env(safe-area-inset-top)) 16px 2px}.brand img{height:36px}
+  #theme{height:34px;width:38px}#theme i{width:18px;height:18px}
+  .tabs{padding:2px 8px calc(4px + env(safe-area-inset-bottom))}.tabs button{height:44px;font-size:13.5px}.tabs button[aria-current=page]{box-shadow:inset 0 -3px 0 var(--red)}
+  .page{padding:8px 14px 18px}.split,.split.even{gap:10px}
+  .hero{padding:0 0 6px}.hero p{font-size:14.5px}.hero .note{font-size:14px;margin-top:3px}.hero .amount{margin:0 0 3px}.hero .linkbtn{margin-top:5px}
+  .amount{font-size:min(38px,10vw);line-height:1.15}.verdict{font-size:22px;margin:10px 0 3px}
+  .val,.date,select{height:42px;border-radius:9px}.val{padding:0 12px}.val input{font-size:17px}.val i{font-size:15px;margin-left:6px}
+  .btn{height:40px;padding:0 14px}
+  .box h2{font-size:17px;margin-bottom:12px}.box{padding:16px}.box .note,.note{font-size:14px}
+  /* Подпись и поле стоят в одну строку */
+  .side{padding:16px;gap:12px}.side>div{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:4px 12px}.side>div>label,.side>div>.name{margin:0}
+  .side>div>.val{justify-self:end;width:128px}.side>div>.link{width:auto;gap:14px}.link b{font-size:17px}.side>div>input[type=range]{grid-column:1/-1;margin-top:2px}
+  .inner{gap:14px;margin-top:12px}.side .often .val input{font-size:16px}.more{font-size:14px;margin-top:-4px}select{font-size:16px}
+  .under{padding:16px 14px 12px}.parts{gap:6px 28px;margin-bottom:12px}.parts>div{font-size:14px}.parts b{font-size:17px}.chart{height:190px}.chart text{font-size:12px}
+  .ask{font-size:16px;gap:8px}.ask .val{width:170px;padding:0 12px}.ask .val.short{width:104px;padding:0 12px}.ask .val input{font-size:17px}
+  .meter{height:7px;margin:11px 0 5px}
+  .paid{gap:7px;margin-bottom:12px}.paid>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 24px;gap:6px}.paid .del{height:42px}.date{font-size:14px;padding:0 10px}.paid .val{padding:0 9px}.paid .val i{font-size:14px;margin-left:4px}
+  .paid .val input,.paid .val input.long,.reports .val input{font-size:16px}.paid .val input.long{letter-spacing:-.04em}.reports .val input{letter-spacing:-.02em}
+  .reports{gap:7px;margin:10px 0 12px}.reports .cols{font-size:13px;margin-bottom:-3px}.reports small{font-size:12.5px}.total{font-size:15px}.boxes .total{min-height:40px}
+  #takePaid{margin:0 0 12px}#moreReports{margin:0 0 12px}#morePaid{margin:0 0 10px}
+  .bar{padding:4px 0 10px;gap:8px;flex-wrap:nowrap;flex-wrap:wrap}.seg{padding:3px}.seg button{height:32px;padding:0 11px;font-size:14px}.bar .btn{height:38px;padding:0 12px;font-size:14px}.legend{font-size:13px}
+  table{font-size:13.5px}th{font-size:12.5px}th,td{padding:9px 0 9px 9px}td small{font-size:11.5px}
+  .toast{bottom:calc(68px + env(safe-area-inset-bottom));padding:11px 16px;font-size:15px}
+}
+/* Самые узкие телефоны */
+@media(max-width:389px){.date{font-size:13px;padding:0 7px;letter-spacing:-.02em}.paid>div{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 20px;gap:5px}.paid .val{padding:0 7px}.reports .val{padding:0 6px}.reports .val input{letter-spacing:-.04em}table{font-size:12.5px}.seg button{padding:0 9px}.bar .btn{padding:0 10px;font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+</style>
+</head>
+<body data-page="overview">
+<header class="head">
+  <div class="brand"><img alt="Khalim" width="505" height="187" src="data:image/png;base64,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"></div>
+  <nav class="tabs" aria-label="Страницы">
+    <button type="button" data-go="overview">Расчёт</button>
+    <button type="button" data-go="paid">Мои деньги</button>
+    <button type="button" data-go="goal">Цель</button>
+    <button type="button" data-go="table">Детализация</button>
+  </nav>
+  <div class="tools"><button type="button" id="theme"><i></i></button>
+  <div class="size" id="size" role="group" aria-label="Размер" hidden><button type="button" data-size="out" title="Мельче">А−</button><button type="button" data-size="in" title="Крупнее">А+</button></div></div>
+</header>
+
+<div class="page" id="p-overview"><div class="split">
+  <form class="side" id="form" autocomplete="off">
+    <div><span class="name">Вложено</span><button type="button" class="val link" data-go="paid"><b id="ownNow"></b><span id="ownEdit"></span></button></div>
+    <div><label for="rate">Прибыль в месяц</label><span class="val"><input id="rate" inputmode="decimal"><i>%</i></span>
+      <input type="range" id="rateRange" min="0" max="5" step="0.1" aria-label="Прибыль в месяц, ползунок"></div>
+    <div><label for="years">На сколько лет</label><span class="val"><input id="years" inputmode="numeric"><i id="yearsUnit"></i></span>
+      <input type="range" id="yearsRange" min="1" max="30" step="1" aria-label="На сколько лет, ползунок"></div>
+    <details><summary>Ещё настройки</summary><div class="inner">
+      <div class="flip"><label for="reinvest">Реинвестирование</label><input id="reinvest" class="switch" type="checkbox" role="switch"></div>
+      <div><label for="extra">Буду вносить дальше</label><div class="often"><span class="val"><input id="extra" inputmode="numeric" data-money><i>₽</i></span>
+        <select id="frequency" aria-label="Как часто вношу"><option value="1">каждый месяц</option><option value="3">раз в 3 месяца</option><option value="6">раз в полгода</option><option value="12">раз в год</option></select></div></div>
+      <button type="button" class="linkbtn" id="reset">Сбросить расчёт</button></div>
+    </details>
+    <p class="more" id="more"></p>
+  </form>
+  <div class="answer">
+    <div class="hero"><p id="when"></p><div class="amount" id="final" aria-live="polite"></div></div>
+    <div class="under">
+      <div class="parts"><div class="key" style="--c:var(--own)">Ваши деньги<b id="invested"></b></div><div class="key" style="--c:var(--profit)"><span id="profitLabel"></span><b id="profit"></b></div></div>
+      <div class="chart" id="chart"><svg id="svg" tabindex="0" role="img"></svg><div class="tip" id="tip" aria-live="polite" hidden></div></div>
+      <p class="note" id="forecast" style="margin-top:12px">Это прогноз, а не гарантия.</p>
+    </div>
+  </div>
+</div></div>
+
+<div class="page" id="p-paid"><div class="split even">
+  <div class="boxes">
+    <section class="box"><h2>Мои взносы</h2>
+      <button type="button" class="linkbtn" id="morePaid"></button>
+      <div class="paid" id="paidList"></div>
+      <button type="button" class="linkbtn" id="takePaid">Забрал часть денег</button>
+      <div class="total"><span>Всего <b id="paidSum"></b></span><button class="btn" id="addPaid" type="button">Добавить взнос</button></div></section>
+    <section class="box"><h2>Итоги по месяцам</h2>
+      <p class="note" id="reportHint"></p>
+      <div class="reports" id="reports"></div>
+      <button type="button" class="linkbtn" id="moreReports"></button>
+      <div class="total"><span>Сейчас на счёте <b id="account"></b></span></div></section>
+    <section class="box" id="copyBox"><h2>Копия записей</h2>
+      <p class="note" style="margin-bottom:14px">Записи хранятся только на этом устройстве. Копия — это файл, из которого их можно вернуть или перенести на другое.</p>
+      <div class="total"><button class="btn" id="copySave" type="button">Сохранить копию</button><button type="button" class="linkbtn" id="copyOpen" style="align-self:center">Восстановить из копии</button></div>
+      <input type="file" id="copyFile" accept=".json,application/json" aria-label="Файл копии" hidden></section>
+  </div>
+  <div class="hero" aria-live="polite">
+    <p id="factTitle"></p>
+    <div class="amount" id="factPct"></div>
+    <p id="factGain"></p>
+    <p class="note" id="factRate"></p>
+    <button type="button" class="linkbtn" id="useRate"></button>
+  </div>
+</div></div>
+
+<div class="page" id="p-goal"><div class="split even">
+  <div class="hero" aria-hidden="true"></div>
+  <div class="boxes">
+    <section class="box">
+      <div class="ask"><label for="hold">На какой срок вкладываете деньги?</label><span class="val short"><input id="hold" inputmode="numeric"><i id="holdUnit"></i></span></div>
+      <p class="verdict" id="holdVerdict"></p>
+      <p class="note" id="holdText"></p>
+      <div id="gone"><div class="meter"><i id="holdMeter"></i></div><p class="note" id="goneText"></p></div></section>
+    <section class="box">
+      <div class="ask"><label for="target">Сколько хотите получать в месяц?</label><span class="val"><input id="target" inputmode="numeric" data-money><i>₽</i></span></div>
+      <p class="verdict" id="verdict"></p>
+      <p class="note" id="goalText"></p></section>
+  </div>
+</div></div>
+
+<div class="page" id="p-table">
+  <div class="bar"><div class="seg"><button type="button" data-table="years">По годам</button><button type="button" data-table="months">По месяцам</button></div><p class="legend" id="legend"></p><button class="btn" id="csv" type="button">Сохранить для Excel</button></div>
+  <div class="tablewrap" tabindex="0" aria-label="Детализация по месяцам и годам"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+</div>
+<div class="toast" id="toast" role="status" hidden><span id="toastText"></span><button type="button" id="undo">Отменить</button></div>
+
+<script>
+'use strict';
+/* ===== Расчёт ===== */
+// Весь план по месяцам: от месяца первого взноса (0) до n.
+// p: {adds: взносы по месяцам (минус — забрал), facts: прибыль из отчётов по месяцам, now: какой месяц идёт сейчас,
+//     rate: прогноз, % в месяц, reinvest, extra, frequency: сколько и как часто буду вносить дальше}
+// Прибыль месяца — из отчёта, а если его нет, прогноз от суммы на начало месяца. Взнос начинает работать со следующего.
+function timeline(p,n){
+  const rows=[];let balance=0,own=0,withdrawn=0;
+  for(let m=0;m<=n;m++){
+    const opening=balance,fact=Number.isFinite(p.facts[m]);
+    let add=(p.adds[m]||0)+(p.extra>0&&m>p.now&&m%p.frequency===0?p.extra:0);
+    let income=fact?p.facts[m]:opening*p.rate/100;
+    // Потерять или забрать больше, чем есть на счёте, нельзя
+    income=Math.max(income,-(opening+Math.max(0,add)));
+    add=Math.max(add,-(opening+(p.reinvest||income<0?income:0)));
+    own+=add;balance=opening+add;
+    // Без реинвестирования забирается прибыль, а убыток всё равно уменьшает счёт
+    if(p.reinvest||income<0)balance=Math.max(0,balance+income);else withdrawn+=income;
+    rows.push({m,opening,add,income,fact,balance,own,withdrawn});
+  }
+  return rows;
+}
+/* ===== Конец расчёта ===== */
+
+const $=id=>document.getElementById(id),all=q=>document.querySelectorAll(q);
+// paid — взносы [{d:'ГГГГ-ММ-ДД',s:сумма}], reports — отчёты компании {'ГГГГ-ММ':{p:прибыль,t:в обороте}}.
+// Из них считаются все страницы. Месяц начала — месяц первого взноса
+const DEFAULTS={v:3,rate:2,years:3,extra:0,frequency:6,reinvest:true,target:1000000,table:'years',page:'overview',theme:'green',paid:[],reports:{}};
+const REPORT_DAY=5; // число, когда «Халим» присылает отчёт за прошлый месяц
+const PAGES=['overview','paid','goal','table'],THEMES={light:['светлая','#1b2a86','#edf0f8'],blue:['тёмная синяя','#2a3a92','#0f1428'],green:['тёмная зелёная','#1f6343','#111814']};
+const MONEY=['extra','target','paid'],FIELDS=['extra','target','rate','years','hold'],LIMIT={extra:1e10,target:1e10,rate:100,years:50};
+// Срок один на две страницы: поля years и hold меняют одно и то же
+const keyOf=id=>id==='hold'?'years':id;
+const MON=['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const MON_OF=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MON_IN=['январе','феврале','марте','апреле','мае','июне','июле','августе','сентябре','октябре','ноябре','декабре'];
+const NB='\u00a0';
+let S={...DEFAULTS},rows=[],start=0,nowAt=0,account=0,undoFn=null,toastTimer;
+
+const nf=(d=0)=>new Intl.NumberFormat('ru-RU',{maximumFractionDigits:d}),int=nf(),dec=nf(2);
+const rub=v=>!Number.isFinite(v)||v>=1e15?'больше 999 трлн'+NB+'₽':int.format(Math.round(v)||0).replace('-','−')+NB+'₽';
+const short=v=>{if(v>=1e15)return'999+'+NB+'трлн';for(const[k,u]of[[1e12,'трлн'],[1e9,'млрд'],[1e6,'млн'],[1e3,'тыс.']])if(v>=k)return nf(v/k<10?2:1).format(v/k)+NB+u;return int.format(v)};
+const plural=(n,a,b,c)=>{const x=n%100,y=n%10;return x>10&&x<20?c:y===1?a:y>1&&y<5?b:c};
+const yearsText=y=>y+NB+plural(y,'год','года','лет');
+const span=m=>{const y=Math.floor(m/12),k=m%12;return[y&&yearsText(y),k&&k+NB+plural(k,'месяц','месяца','месяцев')].filter(Boolean).join(' ')};
+const at=m=>{const t=start+m;return{y:Math.floor(t/12),m:t%12}};
+const label=m=>{const d=at(m);return MON[d.m]+' '+d.y};
+const parse=s=>{const v=parseFloat(String(s).replace(/[\s\u00a0\u202f]/g,'').replace(',','.'));return Number.isFinite(v)&&v>0?v:0};
+// Каждая строка — отдельное предложение, «|» делит его на фразы: перенос бывает только между ними
+function say(id,...lines){
+  $(id).replaceChildren(...lines.filter(Boolean).map(s=>{const l=document.createElement('span');l.className='line';
+    s.split('|').forEach((x,i)=>{const p=document.createElement('span');p.textContent=x;l.append(i?' ':'',p)});return l}));
+}
+const gain=d=>d.balance-d.own+d.withdrawn;
+
+/* ----- Поля ----- */
+function clean(id,v){
+  if(MONEY.includes(id))v=Math.round(v);
+  if(id==='years')v=Math.max(1,Math.floor(v));
+  if(id==='rate')v=Math.round(v*100)/100;
+  return Math.min(LIMIT[id]||1e12,v);
+}
+const show=id=>MONEY.includes(id)?int.format(S[id]):dec.format(S[keyOf(id)]);
+function fillForm(except){
+  for(const id of FIELDS)if(id!==except)$(id).value=show(id);
+  $('reinvest').checked=S.reinvest;$('frequency').value=S.frequency;
+  for(const id of['rate','years']){const r=$(id+'Range');r.value=S[id];r.style.setProperty('--p',Math.min(100,(S[id]-r.min)/(r.max-r.min)*100)+'%')}
+}
+// Разряды расставляются прямо во время ввода, курсор остаётся у той же цифры. Цифры не теряются: лишние нули уберутся после ввода
+// sign: true — минус можно поставить, 'always' — он есть всегда
+function formatMoney(el,e,sign){
+  let v=el.value,caret=el.selectionStart;
+  if(/^insert(FromPaste|FromDrop|ReplacementText)$/.test(e?.inputType)){
+    // Вставка «1.100.000» или «22.345,67»: копейки — только после единственного последнего разделителя
+    const last=Math.max(v.lastIndexOf('.'),v.lastIndexOf(',')),cents=last>=0&&v.split(v[last]).length===2&&/^\d{1,2}\D*$/.test(v.slice(last+1));
+    v=cents?v.slice(0,last).replace(/[.,]/g,'')+','+v.slice(last+1):v.replace(/[.,]/g,'');caret=v.length;
+  }
+  const minus=sign==='always'||sign&&/^\s*[-−–]/.test(v),dot=v.search(/[.,]/);
+  const keep=s=>s.replace(/[^\d.,]/g,''),whole=(dot<0?v:v.slice(0,dot)).replace(/\D/g,'').slice(0,13),cents=dot<0?'':','+v.slice(dot).replace(/\D/g,'').slice(0,2);
+  let left=keep(v.slice(0,caret)).length;
+  const text=whole.replace(/\B(?=(\d{3})+$)/g,NB)+cents,same=el.dataset.was===whole+cents;
+  let pos=0;while(pos<text.length&&left>0){if(text[pos]!==NB)left--;pos++}
+  if(same&&e?.inputType==='deleteContentForward'&&text[pos]===NB)pos++;
+  el.dataset.was=whole+cents;el.value=(minus?'−':'')+text;pos+=minus?1:0;el.setSelectionRange(pos,pos);
+}
+for(const id of FIELDS){
+  const el=$(id);
+  el.addEventListener('input',e=>{if(MONEY.includes(id))formatMoney(el,e);S[keyOf(id)]=clean(keyOf(id),parse(el.value));render(id)});
+  el.addEventListener('blur',()=>{el.value=show(id)});
+  el.addEventListener('focus',()=>setTimeout(()=>{if(document.activeElement===el)el.select()}));
+}
+for(const id of['rate','years'])$(id+'Range').addEventListener('input',e=>{S[id]=Number(e.target.value);render()});
+$('reinvest').addEventListener('change',e=>{S.reinvest=e.target.checked;render()});
+$('frequency').addEventListener('change',e=>{S.frequency=Number(e.target.value);render()});
+$('form').addEventListener('submit',e=>e.preventDefault());
+
+/* ----- Страницы ----- */
+function go(page,fromHash){
+  if(!PAGES.includes(page))return;
+  S.page=page;hover(null);closeCal();showPage();save();scrollTo(0,0);showNow();
+  if(!native&&!fromHash)location.hash=page;
+}
+function showPage(){
+  document.body.dataset.page=S.page;
+  all('[data-go]').forEach(b=>b.dataset.go===S.page?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+all('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+all('[data-table]').forEach(b=>b.onclick=()=>{S.table=b.dataset.table;render();showNow()});
+// Таблица по месяцам открывается на том, который идёт сейчас
+function showNow(){const r=S.table==='months'&&$('tbody').rows[nowAt];document.querySelector('.tablewrap').scrollTop=r?$('tbody').rows[Math.max(0,nowAt-2)].offsetTop-$('thead').offsetHeight:0}
+addEventListener('hashchange',()=>go(location.hash.slice(1),true));
+
+/* ----- График ----- */
+const svgNS='http://www.w3.org/2000/svg';
+function el(tag,attrs,text){const e=document.createElementNS(svgNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!==undefined)e.textContent=text;return e}
+let geo=null;
+function niceStep(max,n){const raw=max/n,p=10**Math.floor(Math.log10(raw)),f=raw/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+function drawChart(){
+  const svg=$('svg'),W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const n=rows.length-1,pts=rows.map(d=>({m:d.m,own:d.own,profit:gain(d),add:d.add})),top=p=>Math.max(0,p.own+p.profit),low=p=>Math.max(0,Math.min(p.own,top(p)));
+  let max=Math.max(...pts.map(top));if(!(max>0))max=1000;
+  const months=n<=36,L=70,R=months?28:8,T=14,B=months?44:28,pw=W-L-R,ph=H-T-B,step=niceStep(max,3),Y=Math.ceil(max/step-1e-9)*step;
+  const x=m=>L+pw*m/n,y=v=>T+ph*(1-v/Y),g=[];
+  const line=f=>pts.map((p,i)=>(i?'L':'M')+x(p.m).toFixed(1)+' '+y(f(p)).toFixed(1)).join('');
+  const area=(hi,lo)=>line(hi)+[...pts].reverse().map(p=>'L'+x(p.m).toFixed(1)+' '+y(lo(p)).toFixed(1)).join('')+'Z';
+  const style=(e,s)=>{e.style.cssText=s;return e};
+  for(let v=0;v<=Y+step/2;v+=step){
+    g.push(style(el('line',{x1:L,x2:W-R,y1:y(v),y2:y(v)}),'stroke:var(--line);stroke-width:1'));
+    g.push(el('text',{x:L-10,y:y(v)+4,'text-anchor':'end'},v?short(v):'0'));
+  }
+  g.push(style(el('path',{d:area(low,()=>0)}),'fill:var(--own)'));
+  g.push(style(el('path',{d:area(top,low)}),'fill:var(--profit)'));
+  g.push(style(el('path',{d:line(low)}),'fill:none;stroke:var(--panel);stroke-width:2'));
+  // Ось времени: годы по январям, на коротком сроке — месяцы
+  const ticks=[];
+  if(n<=36){const k=n<=12?2:n<=24?4:6;for(let m=0;m<=n;m+=k){const d=at(m);ticks.push([m,MON[d.m],d.y])}}
+  else{const yrs=n/12,fit=Math.max(2,Math.floor(pw/62)),k=[1,2,5,10].find(s=>yrs/s<=fit)||10;
+    for(let m=0;m<=n;m++){const d=at(m);if(d.m===0&&d.y%k===0)ticks.push([m,String(d.y)])}}
+  // Название месяца и год стоят в две строки; если тесно, подписи идут через одну
+  const room=months?[1,2,3,6].find(k=>pw/(ticks.length-1)*k>=70)||6:1;
+  ticks.forEach(([m,t,yr],i)=>{const px=x(m);if(i%room||px>W-R-14&&n>36)return;
+    if(months)g.push(el('text',{x:px,y:H-23,'text-anchor':'middle'},t),el('text',{x:px,y:H-6,'text-anchor':'middle'},yr));
+    else g.push(el('text',{x:px,y:H-7,'text-anchor':px>W-40?'end':px<L+20?'start':'middle'},t))});
+  const cross=style(el('line',{y1:T,y2:T+ph}),'stroke:var(--ink);stroke-width:1;visibility:hidden');
+  const dot=style(el('circle',{r:5}),'fill:var(--profit);stroke:var(--panel);stroke-width:2;visibility:hidden');
+  g.push(cross,dot);svg.replaceChildren(...g);
+  svg.setAttribute('aria-label','График: от '+rub(top(pts[0]))+' до '+rub(top(pts.at(-1)))+'. Стрелки влево и вправо показывают суммы по месяцам.');
+  geo={pts,x,y,top,cross,dot,L,pw,n,W,cur:n};
+}
+function hover(i){
+  if(!geo)return;const tip=$('tip');
+  if(i===null){tip.hidden=true;geo.cross.style.visibility=geo.dot.style.visibility='hidden';return}
+  i=Math.max(0,Math.min(geo.n,i));geo.cur=i;const p=geo.pts[i],px=geo.x(i),d=at(i);
+  geo.cross.setAttribute('x1',px);geo.cross.setAttribute('x2',px);geo.dot.setAttribute('cx',px);geo.dot.setAttribute('cy',geo.y(geo.top(p)));
+  geo.cross.style.visibility=geo.dot.style.visibility='visible';
+  const row=(v,t,c)=>{const e=document.createElement('div'),k=document.createElement('i'),b=document.createElement('b');if(c)k.style.setProperty('--c',c);b.textContent=rub(v);e.append(k,b,t);return e};
+  const w=document.createElement('div');w.className='when';w.textContent='В '+MON_IN[d.m]+' '+d.y;
+  tip.replaceChildren(w,row(p.own+p.profit,'всего'),row(p.profit,'прибыль','var(--profit)'),row(p.own,'ваши деньги','var(--own)'),...(p.add?[row(Math.abs(p.add),p.add<0?'забрали в этом месяце':'взнос в этом месяце')]:[]));
+  tip.hidden=false;const tw=tip.offsetWidth;
+  tip.style.left=(px-tw-14>=0?px-tw-14:Math.min(px+14,geo.W-tw))+'px';
+}
+$('svg').addEventListener('pointermove',e=>{if(!geo)return;const b=$('svg').getBoundingClientRect();hover(Math.round((e.clientX-b.left-geo.L)/geo.pw*geo.n))});
+$('svg').addEventListener('pointerleave',()=>hover(null));
+$('svg').addEventListener('blur',()=>hover(null));
+$('svg').addEventListener('keydown',e=>{const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(e.key==='Escape')hover(null);else if(d){e.preventDefault();hover($('tip').hidden?geo.cur:geo.cur+d)}});
+new ResizeObserver(()=>{hover(null);drawChart()}).observe($('chart'));
+
+/* ----- Мои деньги ----- */
+const iso=t=>t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+const isDate=d=>typeof d==='string'&&/^(19|20|21)\d\d-\d\d-\d\d$/.test(d)&&iso(new Date(d.slice(0,4),d.slice(5,7)-1,d.slice(8)))===d;
+const human=d=>{const[y,m,k]=d.split('-').map(Number);return k+NB+MON_OF[m-1]+' '+y};
+/* Свой календарь: системный нельзя сделать крупнее */
+let closeCal=()=>{};
+function openCal(cell,btn,value,pick){
+  const wasOpen=cell.querySelector('.cal');closeCal();if(wasOpen)return;
+  const box=document.createElement('div'),today=iso(new Date());let[y,m]=value.split('-').map(Number);m--;
+  box.className='cal';box.setAttribute('role','dialog');box.setAttribute('aria-label','Выберите дату');
+  const mk=(text,name,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.setAttribute('aria-label',name);b.onclick=fn;return b};
+  const draw=focus=>{
+    const head=document.createElement('header'),title=document.createElement('b'),grid=document.createElement('div'),move=k=>()=>{const d=new Date(y,m+k,1);y=d.getFullYear();m=d.getMonth();draw();const b=box.querySelector('header button:'+(k<0?'first':'last')+'-child');(b.disabled?box.querySelector('.days button'):b).focus()};
+    const next=mk('›','Следующий месяц',move(1));next.disabled=iso(new Date(y,m+1,1))>today;
+    title.textContent=MON[m]+' '+y;head.append(mk('‹','Предыдущий месяц',move(-1)),title,next);
+    grid.className='days';for(const t of['пн','вт','ср','чт','пт','сб','вс']){const e=document.createElement('span');e.textContent=t;grid.append(e)}
+    const shift=(new Date(y,m,1).getDay()+6)%7,count=new Date(y,m+1,0).getDate();
+    for(let k=1;k<=count;k++){
+      const d=iso(new Date(y,m,k)),b=mk(k,human(d),()=>{closeCal();pick(d)});
+      if(k===1)b.style.gridColumnStart=shift+1;
+      b.dataset.d=d;b.disabled=d>today;b.setAttribute('aria-pressed',d===value);if(d===today)b.className='today';grid.append(b)}
+    box.replaceChildren(head,grid);if(focus)box.querySelector('[data-d="'+focus+'"]')?.focus();
+  };
+  box.onkeydown=e=>{
+    if(e.key==='Escape'){e.stopPropagation();closeCal();btn.focus();return}
+    const k={ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[e.key],cur=document.activeElement.dataset.d;if(!k||!cur)return;
+    e.preventDefault();const[a,b,c]=cur.split('-').map(Number),d=new Date(a,b-1,c+k);if(iso(d)>today)return;
+    y=d.getFullYear();m=d.getMonth();draw(iso(d));
+  };
+  const outside=e=>{if(!cell.contains(e.target))closeCal()};
+  const away=e=>{if(e.relatedTarget&&!cell.contains(e.relatedTarget))closeCal()};
+  document.addEventListener('pointerdown',outside);cell.addEventListener('focusout',away);btn.setAttribute('aria-expanded',true);
+  closeCal=()=>{box.remove();btn.setAttribute('aria-expanded',false);document.removeEventListener('pointerdown',outside);cell.removeEventListener('focusout',away);closeCal=()=>{}};
+  cell.append(box);draw(value);box.scrollIntoView({block:'nearest'});
+}
+const dateText=d=>{const[y,m,k]=d.split('-').map(Number);return k+NB+MON_OF[m-1]+NB+y};
+const total=a=>a.reduce((n,x)=>n+x.s,0),monthOf=d=>d.slice(0,4)*12+(d.slice(5,7)-1);
+const keyAt=m=>{const d=at(m);return d.y+'-'+String(d.m+1).padStart(2,'0')};
+// Забранные деньги записаны в том же списке со знаком минус (o — строка «забрал»)
+const put=()=>total(S.paid.filter(x=>x.s>0)),taken=()=>-total(S.paid.filter(x=>x.s<0));
+const signed=v=>(v<0?'−':'')+int.format(Math.abs(v));
+// Взносы и отчёты раскладываются по месяцам: отсюда берут числа все страницы
+const paidIn=m=>S.paid.filter(x=>x.s&&Math.max(start,Math.min(monthOf(x.d),start+nowAt))-start===m);
+function plan(){
+  const today=monthOf(iso(new Date())),used=S.paid.filter(x=>x.s>0).map(x=>monthOf(x.d)),adds=[],facts=[];
+  start=used.length?Math.min(today,...used):today;nowAt=today-start;
+  for(let m=0;m<=nowAt;m++){adds[m]=total(paidIn(m));facts[m]=S.reports[keyAt(m)]?.p??undefined}
+  return{adds,facts,now:nowAt,rate:S.rate,reinvest:S.reinvest,extra:S.extra,frequency:S.frequency};
+}
+function setPaid(list,rebuild){S.paid=list;if(rebuild)buildPaid();render()}
+const PAID_SHOWN=6;
+let allPaid=false;
+function buildPaid(){
+  closeCal();
+  // По порядку дат; старые строки свёрнуты, чтобы страница не росла без конца
+  S.paid=[...S.paid].sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  const from=allPaid?0:Math.max(0,S.paid.length-PAID_SHOWN);
+  $('morePaid').hidden=S.paid.length<=PAID_SHOWN;$('morePaid').textContent=allPaid?'Показать последние':'Показать все записи: '+S.paid.length;
+  $('takePaid').hidden=!put();
+  $('paidList').replaceChildren(...S.paid.slice(from).map((x,k)=>{
+    const i=from+k,sign=x.o?'always':true;
+    const row=document.createElement('div'),cell=document.createElement('div'),d=document.createElement('button'),v=document.createElement('span'),a=document.createElement('input'),u=document.createElement('i'),del=document.createElement('button');
+    cell.className='when-cell';d.type='button';d.className='date';d.textContent=dateText(x.d);d.title=x.o?'Когда забрал':'Когда внёс';d.setAttribute('aria-haspopup','dialog');cell.append(d);
+    const value=()=>{const y=S.paid[i];return(y.o&&!y.s?'−':'')+signed(y.s)};
+    v.className='val';a.inputMode='numeric';a.value=value();a.setAttribute('aria-label',(x.o?'Сколько забрал ':'Сколько внёс ')+dateText(x.d));u.textContent='₽';v.append(a,u);
+    const fit=()=>a.classList.toggle('long',a.value.length>10);fit();
+    del.type='button';del.className='del';del.textContent='×';del.title='Удалить';del.setAttribute('aria-label','Удалить запись '+dateText(x.d));
+    const change=o=>S.paid.map((y,n)=>n===i?{...y,...o}:y);
+    d.onclick=()=>openCal(cell,d,S.paid[i].d,date=>{
+      const list=change({d:date}),moved=list[i];if(!allPaid&&list.filter(y=>y.d>date).length>=PAID_SHOWN)allPaid=true;
+      setPaid(list,true);$('paidList').children[S.paid.indexOf(moved)-(allPaid?0:Math.max(0,S.paid.length-PAID_SHOWN))]?.querySelector('.date').focus()});
+    a.oninput=e=>{formatMoney(a,e,sign);const out=a.value[0]==='−',s=clean('paid',parse(a.value.replace('−','')));setPaid(change({s:out?-s:s,o:out||undefined}));fit()};
+    a.onblur=()=>{a.value=value();fit();$('takePaid').hidden=!put()};
+    del.onclick=()=>{const y=S.paid[i];setPaid(S.paid.filter((_,n)=>n!==i),true);$('addPaid').focus();toast('Запись удалена',()=>setPaid([...S.paid.slice(0,i),y,...S.paid.slice(i)],true))};
+    row.append(cell,v,del);return row}));
+}
+$('morePaid').onclick=()=>{allPaid=!allPaid;buildPaid()};
+/* Итоги по месяцам: что компания прислала в отчёте. Новые сверху */
+let reportsKey='',allReports=false,avgRate=0;
+const SHOWN=3,percent=(v,sign)=>(sign&&v<0?'−':'')+nf(Math.abs(v)<10?2:1).format(Math.abs(v))+NB+'%';
+const work=d=>d.opening||d.add; // с какой суммы получена прибыль месяца
+function setReport(key,o){
+  const x={p:null,t:0,...S.reports[key],...o};S.reports={...S.reports,[key]:x};
+  if(x.p===null&&!x.t)delete S.reports[key];
+  render();
+}
+// До 5-го числа отчёта за прошлый месяц ещё нет
+const early=()=>new Date().getDate()<REPORT_DAY;
+const missing=()=>rows.slice(0,Math.max(0,early()?nowAt-1:nowAt)).filter(d=>!d.fact&&d.opening>0).map(d=>d.m);
+// Месяц появляется здесь, когда закончился: иначе легко вписать отчёт не в ту строку.
+// Видны последние месяцы и ближайший пропущенный
+// Отчёты за месяцы до первого взноса в расчёт не идут, но остаются на виду: возможно, у взноса не та дата
+const tooEarly=()=>Object.keys(S.reports).map(k=>monthOf(k)-start).filter(m=>m<0).sort((a,b)=>b-a);
+function reportMonths(){
+  const every=[];for(let m=nowAt;m>=0;m--)if(m<nowAt||rows[m].fact||S.reports[keyAt(m)])every.push(m);
+  const lost=missing().findLast(m=>every.indexOf(m)>=SHOWN);
+  return{every,list:[...(allReports?every:every.filter((m,i)=>i<SHOWN||m===lost)),...tooEarly()]};
+}
+function buildReports({every,list}){
+  const div=(...x)=>{const e=document.createElement('div');e.append(...x);return e},tag=(n,t)=>{const e=document.createElement(n);e.textContent=t;return e};
+  const head=div(tag('span',''),tag('span','Прокрутили, ₽'),tag('span','Я получил, ₽'));head.className='cols';
+  $('reports').hidden=!list.length;$('reports').replaceChildren(head,...list.map(m=>{
+    const key=keyAt(m),name=label(m),info=tag('small','');info.dataset.m=m;
+    const field=(id,text,hint)=>{
+      const v=document.createElement('span'),a=document.createElement('input'),exact=id==='p';
+      const value=()=>{const x=S.reports[key]?.[id];return x===undefined||x===null||id==='t'&&!x?'':(x<0?'−':'')+dec.format(Math.abs(x))};
+      v.className='val';a.inputMode=exact?'text':'decimal';a.value=value();a.placeholder=hint;a.setAttribute('aria-label',text+' за '+name);if(exact)a.title='Убыток пишите с минусом';
+      a.oninput=e=>{formatMoney(a,e,exact);const s=Math.min(1e12,parse(a.value.replace('−','')));
+        setReport(key,{[id]:exact?(/\d/.test(a.value)?(a.value[0]==='−'?-s:s):null):s})};
+      a.onfocus=()=>setTimeout(()=>{if(document.activeElement===a)a.select()});
+      a.onblur=()=>{a.value=value()};v.append(a);return v};
+    const who=document.createElement('span'),next=at(m+1),wait=!m?'0':m===nowAt||m===nowAt-1&&early()?REPORT_DAY+NB+MON_OF[next.m]:'впишите';
+    who.append(tag('b',MON[at(m).m]),info);
+    return div(who,field('t','Прокрутили',''),field('p','Я получил',wait))}));
+  $('moreReports').hidden=every.length<=SHOWN;$('moreReports').textContent=allReports?'Показать последние':'Показать все месяцы';
+}
+$('moreReports').onclick=()=>{allReports=!allReports;renderPaid()};
+// Пока в поле отчёта пишут, список не перестраивается; обновится, когда из него выйдут
+$('reports').addEventListener('focusout',()=>setTimeout(renderPaid,250));
+function renderGoal(p){
+  const r=S.rate/100,n=S.years*12,done=Math.min(n,nowAt),ended=nowAt>n,h=at(n),when=MON_IN[h.m]+' '+h.y,sum=ended?account:rows[n].balance;
+  $('holdUnit').textContent=plural(S.years,'год','года','лет');
+  $('holdVerdict').textContent=rub(sum);
+  say('holdText',ended?'Срок закончился|в '+when+'.':'Будет в '+when+'|при '+dec.format(S.rate)+NB+'% в месяц.',ended?'Чтобы копить дальше,|увеличьте срок.':'');
+  // Полоса появляется, когда прошёл хотя бы месяц
+  $('gone').hidden=!done||done>=n;$('holdMeter').style.width=done/n*100+'%';
+  say('goneText',done&&done<n?'Прошло '+span(done)+',|осталось '+span(n-done)+'.':'');
+
+  if(!put()&&!S.extra){$('verdict').textContent='Сначала добавьте взнос';say('goalText','Взносы записываются|на странице «Мои деньги».');return}
+  const need=S.target/r,hit=!r?null:account>=need-.005?nowAt:timeline(p,nowAt+1200).find(d=>d.m>nowAt&&d.balance>=need-.005)?.m,left=hit==null?null:hit-nowAt;
+  $('verdict').textContent=!r?'Укажите процент':left===null?'Пока не получится':left===0?'Уже хватает':'Через '+span(left);
+  if(!r)say('goalText','Прибыль в месяц указывается|на странице «Расчёт».');
+  else say('goalText',(left===0?'Для этого хватает ':left===null?'Нужно накопить ':'Когда накопится ')+rub(need)+'|под '+dec.format(S.rate)+NB+'% в месяц.',
+    left===null?(S.reinvest?'Попробуйте вносить больше.':'Включите «Реинвестирование»|на странице «Расчёт».'):left&&done<n?'В '+when+' будет|'+rub(sum*r)+' в месяц.':'');
+}
+// known — месяцы до сегодняшнего только с тем, что известно: взносы и отчёты, без прогноза
+let known=[];
+const reported=()=>known.filter(d=>d.fact),earned=()=>reported().reduce((n,d)=>n+d.income,0);
+function renderPaid(){
+  const months=reportMonths(),key=[start,nowAt,months.list,early()].join();
+  if(key!==reportsKey&&!$('reports').contains(document.activeElement)){reportsKey=key;buildReports(months)}
+  const facts=reported(),paid=put(),out=taken(),profit=earned(),none=Math.abs(profit)<.5;
+  for(const e of all('#reports small')){const d=known[e.dataset.m];e.textContent=!d?at(+e.dataset.m).y+', не учтён':at(d.m).y+(d.fact&&work(d)>0?', '+percent(d.income/work(d)*100,true):'')}
+  $('paidSum').textContent=$('ownNow').textContent=rub(paid-out);$('ownEdit').textContent=S.paid.length?'Изменить':'Добавить';$('account').textContent=rub(account);
+  // Отчёт за прошлый месяц приходит 5-го: напоминаем, пока он не вписан
+  const last=nowAt>0&&!known[nowAt-1].fact&&known[nowAt-1].opening>0,m=last?nowAt-1:nowAt,next=at(m+1),old=missing().filter(m=>m<nowAt-1),odd=tooEarly();
+  say('reportHint',!last?'Отчёт за '+MON[at(m).m]+' придёт '+REPORT_DAY+NB+MON_OF[next.m]+'.':early()?REPORT_DAY+NB+MON_OF[next.m]+' впишите отчёт за '+MON[at(m).m]+'.':'Впишите итог за '+MON[at(m).m]+' из отчёта.',
+    !old.length?'':old.length===1?'Не вписан '+label(old[0]).replace(' ',NB)+'.':'Не вписано месяцев: '+old.length+'.',
+    !odd.length?'':(odd.length===1?'Отчёт за '+label(odd[0]).replace(' ',NB)+' не учтён:':'Отчёты до первого взноса не учтены:')+'|проверьте дату взноса.');
+  // Процент — от денег, которые уже успели поработать: взнос этого месяца прибыли ещё не дал
+  const ready=facts.length>0&&paid>0,end=ready?facts.at(-1).m:0,used=total(S.paid.filter(x=>x.s>0&&monthOf(x.d)-start<Math.max(1,end)))||paid;
+  $('factTitle').textContent=!ready?'Вы внесли':none?'Прибыли пока нет':!S.reinvest?(profit<0?'Ваш убыток':'Вы заработали'):profit<0?'Ваши деньги уменьшились на':'Ваши деньги выросли на';
+  $('factPct').textContent=ready?percent(profit/used*100):rub(paid);
+  if(!paid)say('factGain','Добавьте первый взнос.');
+  else if(!ready)say('factGain',out?'Забрали '+rub(out)+',|на счёте '+rub(account)+'.':'','Процент появится,|когда впишете первый итог месяца.');
+  else say('factGain',(none?'В':(profit<0?'Убыток ':'Прибыль ')+rub(Math.abs(profit))+':|в')+'несли '+rub(paid)+(out?',|забрали '+rub(out):'')+',|на счёте '+rub(account)+'.');
+  // Месяц первого взноса не считаем: деньги ещё не работали
+  const q=facts.filter(d=>d.opening>0).map(d=>d.income/d.opening),avg=!q.length?0:S.reinvest?q.reduce((a,x)=>a*Math.max(0,1+x),1)**(1/q.length)-1:q.reduce((a,x)=>a+x,0)/q.length;
+  avgRate=clean('rate',Math.max(0,avg*100));
+  // Если отчёты расходятся с расчётом, предлагаем считать по ним
+  const differ=q.length>1&&!none&&Math.abs(avg*100-S.rate)>=.05;
+  say('factRate',q.length<2||none?'':'В среднем '+percent(avg*100,true)+' в месяц'+(differ?',|а расчёт сделан под '+dec.format(S.rate)+NB+'%.':',|как в расчёте.'));
+  $('useRate').hidden=!differ||!avgRate;$('useRate').textContent='Считать под '+dec.format(avgRate)+NB+'%';
+}
+$('useRate').onclick=()=>{const was=S.rate;S.rate=avgRate;render();toast('Расчёт теперь под '+dec.format(S.rate)+NB+'%',()=>{S.rate=was;render()})};
+const newPaid=o=>{setPaid([...S.paid,{d:iso(new Date()),s:0,...(o&&{o})}],true);const a=$('paidList').lastChild.querySelector('.val input');a.focus();a.select()};
+$('addPaid').onclick=()=>newPaid();
+$('takePaid').onclick=()=>newPaid(true);
+
+/* ----- Вывод ----- */
+let shownDay='';
+function render(editing){
+  shownDay=iso(new Date());
+  const p=plan(),n=S.years*12,ended=nowAt>n;
+  // Сейчас на счёте — только то, что уже известно: взносы и прибыль из отчётов, без прогноза
+  known=timeline({...p,rate:0},nowAt);account=known.at(-1).balance;
+  // Когда срок закончился, прогнозировать нечего
+  rows=ended?known:timeline(p,n);const last=rows.at(-1),end=at(last.m);
+  fillForm(editing);
+  all('[data-table]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.table===S.table));
+  $('yearsUnit').textContent=plural(S.years,'год','года','лет');
+  // Скрытые настройки, которые меняют итог, всегда видны одной строкой
+  say('more',S.extra?'Дальше буду вносить|'+rub(S.extra)+' '+{1:'каждый месяц',3:'раз в 3 месяца',6:'раз в полгода',12:'раз в год'}[S.frequency]+'.':'',S.reinvest?'':'Прибыль забираю|каждый месяц.');
+
+  $('when').textContent=ended?'Срок закончился, на счёте':'В '+MON_IN[end.m]+' '+end.y+' будет';
+  $('forecast').hidden=ended;$('final').textContent=rub(last.balance);$('invested').textContent=rub(last.own);
+  $('profitLabel').textContent=S.reinvest||ended?'Прибыль':'Прибыль за весь срок';$('profit').textContent=rub(gain(last));
+
+  renderGoal(p);
+  renderPaid();
+  // Ячейка: сумма, мелкая строка под ней, прогноз ли это. Знак ₽ на телефоне прячется
+  const cell=(tag,[text,sub,soft])=>{const d=document.createElement(tag),k=text.endsWith(NB+'₽')?text.length-2:text.length;d.append(text.slice(0,k));
+    if(k<text.length){const u=document.createElement('span');u.textContent=text.slice(k);d.append(u)}
+    if(sub){const s=document.createElement('small');s.textContent=sub;d.append(s)}if(soft)d.className='plan';return d};
+  const tr=(cells,tag)=>{const e=document.createElement('tr');e.append(...cells.map(c=>cell(tag,[].concat(c))));return e};
+  // Строка — месяц или календарный год: сколько было, сколько внесли, прибыль за этот срок, сколько стало
+  const byMonth=S.table==='months',groups=[];
+  for(const d of rows){const y=at(d.m).y;if(byMonth||!groups.length||groups.at(-1).y!==y)groups.push({y,part:[]});groups.at(-1).part.push(d)}
+  // Точно известно всё до первого месяца без отчёта, дальше суммы — прогноз
+  let sureYet=true;const sure=rows.map(d=>sureYet=sureYet&&d.m<=nowAt&&(d.fact||!d.opening)),lost=missing();
+  say('legend',(S.reinvest?'':'Прибыль забираю.|')+(ended?'Месяцы без отчёта показаны серым':'Прогнозные суммы показаны серым'));
+  const lines=groups.map(({y,part})=>{
+    const a=part[0],z=part.at(-1),add=part.reduce((n,d)=>n+d.add,0),several=byMonth?paidIn(a.m):[],from=at(a.m).m,to=at(z.m).m;
+    const whole=[from>0?'с '+MON_OF[from]:'',to<11?'по '+MON[to]:''].filter(Boolean).join(' ');
+    return[byMonth?[label(a.m),a.m===nowAt?'идёт сейчас':lost.includes(a.m)?'нет отчёта':'']:[String(y),whole],[rub(a.opening),'',a.m>0&&!sure[a.m-1]],
+      [add?rub(add):'—',several.length>3?several.length+' '+plural(several.length,'запись','записи','записей'):several.length>1?several.map((x,i)=>(i?x.s<0?' − ':' + ':x.s<0?'−':'')+int.format(Math.abs(x.s))).join(''):'',part.some(d=>d.m>nowAt&&d.add)],
+      [rub(part.reduce((n,d)=>n+d.income,0)),'',!part.every(d=>d.fact||!d.opening&&d.m<=nowAt)],[rub(z.balance),'',!sure[z.m]]]});
+  $('thead').replaceChildren(tr(['Когда','Было','Взнос','Прибыль','Стало'],'th'));
+  const sum=$('thead').rows[0].cells[3],per=document.createElement('span');per.textContent=byMonth?' за месяц':' за год';sum.append(per);
+  $('tbody').replaceChildren(...lines.map(x=>tr(x,'td')));
+  hover(null);drawChart();save();
+}
+
+/* ----- Сохранение ----- */
+const native=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.plan;
+/* ----- Тема ----- */
+function showTheme(){
+  document.documentElement.dataset.theme=S.theme;
+  const [name,a,b]=THEMES[S.theme],i=$('theme').firstElementChild;
+  i.style.setProperty('--a',a);i.style.setProperty('--b',b);
+  $('theme').title='Сменить тему';$('theme').setAttribute('aria-label','Сменить тему. Сейчас: '+name);
+  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--brand').trim();
+  if(native)native.postMessage({type:'theme',data:S.theme});
+}
+function setTheme(t){S.theme=t;showTheme();save()}
+// Каждое нажатие включает следующую тему по кругу
+$('theme').onclick=()=>{const k=Object.keys(THEMES);setTheme(k[(k.indexOf(S.theme)+1)%k.length])};
+
+// Масштабом управляет приложение: содержимое растёт вместе с окном, кнопки добавляют сверху
+$('size').hidden=!native;
+all('[data-size]').forEach(b=>b.onclick=()=>native.postMessage({type:'zoom',data:b.dataset.size}));
+const KEY='investment-app-v4',OLD='investment-app-v3';
+function save(){const j=JSON.stringify(S);if(native)native.postMessage({type:'save',data:j});else try{localStorage.setItem(KEY,j)}catch(e){}}
+function restore(o){
+  if(!o||typeof o!=='object')return;
+  for(const id in LIMIT)if(o[id]!==undefined)S[id]=clean(id,parse(o[id]));
+  if(typeof o.reinvest==='boolean')S.reinvest=o.reinvest;
+  if([1,3,6,12].includes(Number(o.frequency)))S.frequency=Number(o.frequency);
+  // В планах до версии 8.3 взносы задавались двумя полями; теперь поле одно и начинается с нуля
+  if(!(o.v>=2))S.extra=0;
+  if(['years','months'].includes(o.table))S.table=o.table;
+  if(PAGES.includes(o.page))S.page=o.page;
+  if(Object.hasOwn(THEMES,o.theme))S.theme=o.theme;
+  const today=iso(new Date()),money=v=>clean('paid',parse(v));
+  if(Array.isArray(o.paid))S.paid=o.paid.filter(x=>x&&typeof x==='object').map(x=>{const out=x.o===true||x.s<0,s=money(out?Math.abs(x.s):x.s);return{d:isDate(x.d)?x.d:today,s:out&&s?-s:s,...(out&&{o:true})}});
+  if(typeof o.broken==='string')S.broken=o.broken;
+  if(o.v>=3){
+    for(const[k,x]of Object.entries(o.reports||{}))if(/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&x){
+      const p=Number.isFinite(x.p)?x.p:null,t=parse(x.t);if(p!==null||t)S.reports={...S.reports,[k]:{p,t}}}
+    return;
+  }
+  // До версии 8.8 срок и первая сумма были отдельно на «Расчёте» и в «Моих деньгах», а вместо отчётов — сумма на счёте
+  if(o.hold)S.years=clean('years',parse(o.hold));
+  if(!Array.isArray(o.paid)&&o.initial>0){
+    const d=Number.isInteger(o.startMonth)&&Number.isInteger(o.startYear)?o.startYear+'-'+String(o.startMonth+1).padStart(2,'0')+'-01':today;
+    S.paid=[{d:isDate(d)&&d<today?d:today,s:money(o.initial)}];
+  }
+  if(o.factSum>0){
+    const date=isDate(o.factDate)?o.factDate:today,old=total(S.paid.filter((x,i)=>!(o.paid?.[i]?.n===true||x.d>date))),p=Math.round(o.factSum-old);
+    // Прибыль накопилась ко дню записи; в прежних месяцах её не было видно, поэтому там ноль, а не прогноз
+    if(old>0&&p){S.reports={};for(let m=Math.min(...S.paid.map(x=>monthOf(x.d))),z=monthOf(date);m<=z;m++)S.reports[Math.floor(m/12)+'-'+String(m%12+1).padStart(2,'0')]={p:m===z?p:0,t:0}}
+  }
+}
+// Если сохранённый план не читается, он не теряется: его текст остаётся внутри нового в поле broken
+let saved=null;
+try{saved=native?window.__savedPlan:localStorage.getItem(KEY)||localStorage.getItem(OLD);if(saved)restore(JSON.parse(saved))}catch(e){if(saved)S={...DEFAULTS,broken:String(saved)}}
+
+let stale=null;
+function toast(text,undo){stale=null;$('toastText').textContent=text;undoFn=undo;$('undo').hidden=!undo;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,8000)}
+$('undo').onclick=()=>{$('toast').hidden=true;undoFn()};
+// Сбрасывается только расчёт: взносы, отчёты и цель остаются
+$('reset').onclick=()=>{
+  const {rate,years,extra,frequency,reinvest}=S,D=DEFAULTS;
+  Object.assign(S,{rate:D.rate,years:D.years,extra:D.extra,frequency:D.frequency,reinvest:D.reinvest});render();
+  toast('Расчёт сброшен',()=>{Object.assign(S,{rate,years,extra,frequency,reinvest});render()});
+  stale=e=>e.target.form||e.target.id==='hold';
+};
+// После новой правки отменять поздно: отмена стёрла бы её
+addEventListener('input',e=>{if(stale?.(e))$('toast').hidden=true});
+
+/* ----- Копия записей ----- */
+// Копия — файл со взносами, отчётами и настройками. На Mac его сохраняет и открывает приложение из меню «Файл», на сайте — кнопки в «Моих деньгах»
+const APP='investment-plan';
+const backup=()=>({name:'Инвестиционный план '+iso(new Date())+'.json',text:JSON.stringify({app:APP,saved:iso(new Date()),plan:S},null,1)});
+// План из файла; если с файлом что-то не так — ошибка, а нынешние записи не меняются
+function readBackup(text){
+  let o=null;try{o=JSON.parse(text)}catch(e){}
+  const p=o?.plan,was=S;
+  if(o?.app!==APP||!p)throw Error('Это не копия инвестиционного плана.');
+  if(p.v>DEFAULTS.v)throw Error('Копия сделана в более новой версии. Сначала обновите приложение.');
+  const reports=Object.entries(p.reports||{});
+  if(!isDate(o.saved)||!Array.isArray(p.paid)||!p.paid.every(x=>isDate(x?.d)&&Number.isFinite(x.s))||!reports.every(([k,x])=>isDate(k+'-01')&&x&&typeof x==='object'))throw Error('Файл копии повреждён.');
+  // Страница, вид таблицы и тема остаются как сейчас
+  try{S={...DEFAULTS,paid:[],reports:{}};restore(p);return{saved:o.saved,plan:Object.assign(S,{page:was.page,table:was.table,theme:was.theme},was.broken&&{broken:was.broken})}}
+  finally{S=was}
+}
+const describe=s=>{const a=s.paid.filter(x=>x.s>0),out=-total(s.paid.filter(x=>x.s<0)),n=Object.values(s.reports).filter(x=>x.p!==null).length;
+  return a.length+NB+plural(a.length,'взнос','взноса','взносов')+' на '+rub(total(a))+(out?', забрали '+rub(out):'')+', '+n+NB+plural(n,'отчёт','отчёта','отчётов')};
+// Вопрос перед заменой: приложение показывает его в своём окне
+function checkBackup(text){
+  try{const{saved,plan}=readBackup(text);
+    return{ok:'1',title:'Заменить записи копией от '+human(saved)+'?',text:'В копии: '+describe(plan)+'.\nСейчас: '+describe(S)+'.'}}
+  catch(e){return{title:'Не получилось восстановить',text:e.message+' Ваши записи не изменились.'}}
+}
+function useBackup(text){
+  const was=S,{saved,plan}=readBackup(text);
+  const use=s=>{document.activeElement?.blur();S=s;reportsKey='';buildPaid();render();showNow()};
+  use(plan);toast('Восстановлено из копии от '+human(saved),()=>use({...was,page:S.page,table:S.table,theme:S.theme}));
+  stale=()=>true;
+}
+if(native)$('copyBox').remove();else{
+  $('copySave').onclick=async()=>{
+    const{name,text}=backup(),file=new File([text],name,{type:'application/json'});
+    // На телефоне открывается окно «Поделиться»: оттуда файл сохраняют в «Файлы» или отправляют себе
+    if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[file]})){
+      try{await navigator.share({files:[file]});toast('Копия готова');return}catch(e){if(e.name==='AbortError')return}
+    }
+    download(file,name);toast('Копия сохранена в загрузки');
+  };
+  $('copyOpen').onclick=()=>$('copyFile').click();
+  $('copyFile').onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    let text='';try{text=await f.text()}catch(x){}
+    e.target.value='';
+    const ask=checkBackup(text),words=ask.title+'\n\n'+ask.text;
+    if(!ask.ok)alert(words);else if(confirm(words))useBackup(text);
+  };
+}
+/* ----- Отмена ввода ----- */
+// Разряды расставляет программа, и системная отмена после этого не работает. Поэтому у каждого поля своя история
+const history=new WeakMap(),isField=a=>a instanceof HTMLInputElement&&!!a.inputMode;
+let undoing=false;
+function remember(a){
+  const h=history.get(a),now={v:a.value,p:a.selectionStart};
+  if(!h)history.set(a,{past:[],next:[],now});
+  else{if(h.now.v!==now.v){h.past.push(h.now);h.next=[]}h.now=now}
+}
+addEventListener('focusin',e=>{if(isField(e.target))remember(e.target)});
+addEventListener('input',e=>{if(!undoing&&isField(e.target))remember(e.target)});
+// Вызывается из меню «Правка» и по Cmd+Z. back: true — отменить, false — повторить
+function undoEdit(back){
+  const a=document.activeElement,h=isField(a)&&history.get(a);if(!h)return;
+  const[from,to]=back?[h.past,h.next]:[h.next,h.past];if(!from.length)return;
+  to.push(h.now);h.now=from.pop();a.value=h.now.v;a.setSelectionRange(h.now.p,h.now.p);
+  undoing=true;a.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:back?'historyUndo':'historyRedo'}));undoing=false;
+  a.setSelectionRange(h.now.p,h.now.p);
+}
+if(!native)addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&!e.altKey&&e.code==='KeyZ'&&isField(e.target)){e.preventDefault();undoEdit(!e.shiftKey)}});
+
+// Программа может быть открыта неделями: когда к ней возвращаются в другой день, даты обновляются
+const newDay=()=>{if(shownDay!==iso(new Date()))render(document.activeElement.id)};
+addEventListener('focus',newDay);setInterval(newDay,60000);
+
+function csvText(){
+  const n=v=>v.toFixed(2).replace('.',',');
+  return'\ufeff'+[['Когда','Было','Взнос','Прокрутили','Прибыль за месяц','Откуда прибыль','Стало','Всего внесено'],
+    ...rows.map(d=>[label(d.m),n(d.opening),n(d.add),d.m<=nowAt&&S.reports[keyAt(d.m)]?.t?n(S.reports[keyAt(d.m)].t):'',n(d.income),d.fact?'отчёт':d.opening?S.years*12<nowAt?'нет отчёта':'прогноз':'',n(d.balance),n(d.own)])].map(a=>a.join(';')).join('\r\n');
+}
+function exportCSV(){
+  if(native){native.postMessage({type:'csv',data:csvText()});return}
+  download(new Blob([csvText()],{type:'text/csv;charset=utf-8'}),'Инвестиционный план.csv');
+}
+function download(blob,name){
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+$('csv').onclick=exportCSV;
+
+if(!native&&PAGES.includes(location.hash.slice(1)))S.page=location.hash.slice(1);
+showTheme();showPage();buildPaid();render();showNow();
+if(!native&&location.protocol==='https:'&&'serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
