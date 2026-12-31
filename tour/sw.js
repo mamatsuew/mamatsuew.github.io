@@ -1,5 +1,5 @@
 // Opens instantly from the saved copy, then quietly fetches the fresh version for next launch.
-const C = 'turcalc-v7';
+const C = 'turcalc-v8';
 const F = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(F.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });

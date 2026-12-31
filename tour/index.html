@@ -10,7 +10,9 @@
 <meta name="theme-color" content="#0E1A2B">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}input{font-size:16px!important}</style>
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}input{font-size:16px!important}
+/* iPhone blurs whatever scrolls under the clock of a home-screen app; a solid strip pinned there keeps the edge sharp */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:20;pointer-events:none}</style>
 <title>Калькулятор тура ГГНТУ</title>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link media="print" onload="this.media='all'" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Rubik:wght@400;500;600&display=swap"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=Rubik:wght@400;500;600&display=swap"></noscript>
 <style>
